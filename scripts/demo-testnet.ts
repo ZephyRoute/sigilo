@@ -129,7 +129,9 @@ try {
   other = prove(electionId + 1n, 1n);
   voter2 = prove(electionId, 0n, 4);
 } finally {
+  // Restore the tracked input and regenerate the matching proof so .artifacts stays consistent with it.
   writeFileSync(INPUT, original);
+  run("npx", ["ctg", "zk", "prove", CIRCUIT]);
 }
 say(`  proof for election ${electionId}, ${good.sigs.length} public signals`);
 
