@@ -146,7 +146,7 @@ The final proving key is `.artifacts/zk/<circuit>/circuit_final.zkey` (not `main
 ## 19. `ctg zk build --embed-vk` is incompatible with an immutable verifier; struct deployArgs work as JSON
 
 `--embed-vk` writes `contracts/verifier/src/vk.rs` (10.5 KB, `embedded_vk(env)`) and its warning tells you to `ctg upgrade`
-the verifier, which needs the admin and upgrade entrypoint DEC-11 removes. Not used. What works: `deployArgs` values are
+the verifier, which needs the admin and upgrade entrypoint that the immutable design removes. Not used. What works: `deployArgs` values are
 passed verbatim after `--`, and the Stellar CLI accepts a JSON object for a struct, so
 `deployArgs: { vk: '{"alpha":"<hex>",...}' }` deploys the key as a constructor argument (`scripts/vk.ts`, `docs/deploy.md`).
 The on-chain `vk_hash` matched the locally computed hash. Caatinga stores the whole JSON in `caatinga.artifacts.json`

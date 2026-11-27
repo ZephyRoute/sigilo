@@ -14,7 +14,7 @@ const tree = new MerkleTree(creds.map(leafOf));
 const input = circuitInput(creds[idx], tree, idx, {
   election_id: 7n,
   vote: 1n,
-  min_birth_cutoff_days: daysSince1900(2008, 12, 1), // 18 or older on 2026-12-01
+  min_birth_cutoff_days: daysSince1900(2008, 12, 1), // born on or before 2008-12-01: 18 or older on the reference day below
   required_nationality: 76n,
   today_days: daysSince1900(2026, 12, 1),
 });
