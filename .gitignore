@@ -10,3 +10,6 @@ target/
 caatinga.artifacts.json
 src/bindings/
 .DS_Store
+
+# Soroban test snapshots
+test_snapshots/
