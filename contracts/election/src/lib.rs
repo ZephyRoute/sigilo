@@ -46,6 +46,10 @@ pub const DAYS_1900_TO_UNIX_EPOCH: u64 = 25_567;
 const SECONDS_PER_DAY: u64 = 86_400;
 /// Allowed difference between the proven `today_days` and the ledger day.
 pub const TODAY_TOLERANCE_DAYS: u64 = 1;
+/// Largest number of choices the circuit supports: `main.circom` instantiates `VOTE_BITS = 3`.
+pub const MAX_CHOICES: u32 = 1 << 3;
+/// Exclusive bound on `required_nationality`: the circuit range-checks it to 16 bits.
+pub const NATIONALITY_BOUND: u32 = 1 << 16;
 
 /// BLS12-381 scalar field order r, big-endian.
 pub const FR_MODULUS_BE: [u8; 32] = [
@@ -89,6 +93,10 @@ pub enum ElectionError {
     VerifierKeyMismatch = 18,
     /// `set_root` at or after `opens_at`: roots must be posted before voting opens.
     RootsFrozen = 19,
+    /// Constructor: `choices` exceeds `2^VOTE_BITS` (8), the largest vote the circuit range-checks.
+    TooManyChoices = 20,
+    /// Constructor: `required_nationality` is not below `2^16`, the circuit's range check.
+    NationalityOutOfRange = 21,
 }
 
 #[derive(Clone)]
@@ -182,6 +190,14 @@ impl Election {
         if choices < 2 {
             return Err(ElectionError::InvalidChoices);
         }
+        if choices > MAX_CHOICES {
+            return Err(ElectionError::TooManyChoices);
+        }
+        if required_nationality >= NATIONALITY_BOUND {
+            return Err(ElectionError::NationalityOutOfRange);
+        }
+        // `min_birth_cutoff_days` is range-checked to 32 bits in the circuit, and a u32 always
+        // fits, so no guard is needed for it.
         let pinned = VerifierClient::new(&env, &verifier);
         if pinned.signal_count() != SIGNAL_COUNT {
             return Err(ElectionError::VerifierSignalCountMismatch);

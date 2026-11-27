@@ -82,8 +82,10 @@ template EligibleVote(DEPTH, VOTE_BITS) {
     // required_nationality == 0 (any) OR nationality == required_nationality
     required_nationality * (nationality - required_nationality) === 0;
 
-    // vote binding: vote is range checked above; this extra constraint ties it
-    // into the R1CS even if a future optimisation drops the Num2Bits output.
+    // vote_sq is an unused intermediate signal. The vote range check is the
+    // Num2Bits(VOTE_BITS) above; this product adds one constraint and does not
+    // strengthen it. Kept as is so the compiled circuit and verification key do
+    // not change.
     signal vote_sq <== vote * vote;
 
     // credential leaf

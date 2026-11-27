@@ -59,7 +59,7 @@ with `wasm32v1-none`, Stellar CLI 30.0.1, `@caatinga/*` 3.14.0, `soroban-sdk` 28
 | Original circuit | `circuits/eligible_vote/main.circom`, `docs/circuit.md` (3,397 non-linear constraints) |
 | Verifier deployed with Caatinga | `contracts/verifier`, `ctg deploy` in `scripts/demo-testnet.ts`, IDs and transactions in `docs/testnet-transcript.md` |
 | Valid proof accepted | verifier test `accepts_a_valid_proof_against_the_pinned_key`; attack-matrix test `valid_proof_is_accepted_and_recorded`; testnet transcript |
-| Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` (20 in all) |
+| Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` (24 in all) |
 | Threat model | `docs/threat-model.md` |
 | Friction log | `docs/friction-log.md` |
 | Demo video | placeholder: link to be added |
