@@ -111,13 +111,15 @@ bytes. Layout (verified by running real proofs): Fr 32 B big-endian; G1 `X||Y` 9
 The template takes `Vec<Fr>` and builds it with `Fr::from_u256`, which reduces mod r: `n` and `n + r` verify
 identically (#339). Reproduced in the test `negative_control_template_verifier_accepts_the_alias`.
 
-## 14. circom orders outputs before public inputs: root-first needs an output
+## 14. circom orders outputs before public inputs: root-first needs inputs, not outputs
 
 The interface fixed for this project is `[root, nullifier, election_id, ...]`. circom 2.x emits outputs first and
-public inputs after, in declaration order, so circuit v0 yields `[nullifier, root, ...]` (item 7). A root-first
-layout requires `root` to be an output declared before `nullifier`, which suits the real circuit (root is computed
-from the Merkle path). Test fixtures use `tests/attack-matrix/fixtures/circuit` (same predicates as v0, root as an
-output) instead of the v0 circuit; `circuits/` is untouched. The circuit author must keep this order.
+public inputs after, in declaration order, so a circuit with `nullifier` as an output yields `[nullifier, root, ...]`
+(item 7). Circuit v1 declares `root` and `nullifier` as the first two public INPUTS and constrains them to equal the
+computed values, so `public.json` is already root-first and no output exists. The attack-matrix fixtures were first
+built from a stand-in circuit with `root` as an output; they are now generated from the real circuit in
+`circuits/eligible_vote` (`tests/attack-matrix/fixtures/gen.sh`, needs `ctg zk build` first). The order is asserted in
+`registrar/circuit.test.ts`.
 
 ## 15. Template verifier has an admin `upgrade`, which undoes a pinned key
 
@@ -130,7 +132,6 @@ longer has (key is a constructor argument). Not verified how `ctg deploy` passes
 
 Template pinned 27.0.6, Poseidon parity crate 28.0.0, Caatinga last-tested 28.0.0 (item 9). All crates here now use
 28.0.0. The 28 SDK deprecates `Events::publish` and `update_current_contract_wasm`; the template still uses the latter.
-||||||| 981841d
 ## 17. `ctg zk build` with a size-15 ptau takes about 8 minutes on Apple silicon
 
 For an 8.5k-constraint circuit the dev ceremony (`powersoftau prepare phase2` plus the Groth16 setup) dominates the build. The

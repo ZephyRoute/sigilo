@@ -13,3 +13,4 @@ src/bindings/
 
 # Soroban test snapshots
 test_snapshots/
+.worktrees/
