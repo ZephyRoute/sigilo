@@ -130,3 +130,14 @@ longer has (key is a constructor argument). Not verified how `ctg deploy` passes
 
 Template pinned 27.0.6, Poseidon parity crate 28.0.0, Caatinga last-tested 28.0.0 (item 9). All crates here now use
 28.0.0. The 28 SDK deprecates `Events::publish` and `update_current_contract_wasm`; the template still uses the latter.
+||||||| 981841d
+## 17. `ctg zk build` with a size-15 ptau takes about 8 minutes on Apple silicon
+
+For an 8.5k-constraint circuit the dev ceremony (`powersoftau prepare phase2` plus the Groth16 setup) dominates the build. The
+ptau is cached, but a changed circuit reruns the zkey setup. Single-threaded snarkjs steps run for minutes with no progress output
+beyond the first line.
+
+## 18. Zkey and artifact names are not documented
+
+The final proving key is `.artifacts/zk/<circuit>/circuit_final.zkey` (not `main_final.zkey`); `prove.json` records only
+`inputHash`, `vkHash` and the signal count. Test harnesses must hard-code these names.
