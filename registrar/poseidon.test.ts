@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { poseidon, R } from "./poseidon.ts";
 import { MerkleTree, rootFromPath, zeroHashes } from "./merkle.ts";
+import { unsafeDeterministicRng, SYNTHETIC_SEED } from "./keygen.ts";
 import { commitment, leafOf, nullifierOf, syntheticRegistry } from "./credential.ts";
 
 const vectors = JSON.parse(readFileSync(new URL("../circuits/lib/vectors.json", import.meta.url), "utf8"));
@@ -17,7 +18,7 @@ describe("poseidon matches circuits/lib/vectors.json", () => {
 });
 
 describe("merkle tree", () => {
-  const leaves = syntheticRegistry().map(leafOf);
+  const leaves = syntheticRegistry(unsafeDeterministicRng(SYNTHETIC_SEED)).map(leafOf);
   const tree = new MerkleTree(leaves);
   test("every path recomputes the root", () => {
     for (let i = 0; i < leaves.length; i++) expect(rootFromPath(leaves[i], tree.path(i))).toBe(tree.root);
