@@ -17,7 +17,8 @@ fn u256(env: &Env, hex: &str) -> U256 {
 
 #[test]
 fn host_poseidon_matches_circom_vectors() {
-    let v: serde_json::Value = serde_json::from_str(include_str!("../../../circuits/lib/vectors.json")).unwrap();
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("../../../circuits/lib/vectors.json")).unwrap();
     let vectors = v["vectors"].as_array().unwrap();
     assert!(vectors.len() >= 10);
     for case in vectors {
