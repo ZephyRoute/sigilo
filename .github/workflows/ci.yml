@@ -48,9 +48,11 @@ jobs:
             cargo clippy --manifest-path "$m/Cargo.toml" --all-targets -- -D warnings
           done
 
-      - name: Tests (verifier, election, attack matrix, Poseidon host parity)
+      # tests/template-verifier is the unpinned Caatinga template kept as a test-only negative control
+      # (the attack matrix links it). Its own tests are ordinary passing tests, so they run like the rest.
+      - name: Tests (verifier, election, attack matrix, Poseidon host parity, template verifier)
         run: |
-          for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host; do
+          for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host tests/template-verifier; do
             cargo test --manifest-path "$m/Cargo.toml"
           done
 
@@ -96,6 +98,8 @@ jobs:
         with:
           node-version: 22
 
+      # Keep bun pinned. With bun 1.4.x and public/zk present, two witness tests fail because
+      # snarkjs.wtns.calculate leaves a file handle open when a circuit assertion fails.
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
@@ -132,7 +136,36 @@ jobs:
       - name: Tool versions used
         run: |
           ls ~/.caatinga/zk-tools ~/.caatinga/zk-tools/circom
-          ~/.caatinga/zk-tools/circom/*/circom-linux-amd64 --version
+          for c in ~/.caatinga/zk-tools/circom/*/circom-linux-amd64; do "$c" --version; done
 
       - name: Registrar and circuit tests
         run: bun test registrar
+
+  web:
+    name: Web app (typecheck, tests, build, diagrams)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Same pin as the registrar job (see the note there).
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bunx tsc --noEmit
+
+      - name: Web library tests
+        run: bun test tests/web
+
+      - name: Production build
+        run: bun run build
+
+      - name: Diagrams are up to date
+        run: python3 docs/diagrams/build.py --check
