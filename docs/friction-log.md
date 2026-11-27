@@ -142,3 +142,43 @@ beyond the first line.
 
 The final proving key is `.artifacts/zk/<circuit>/circuit_final.zkey` (not `main_final.zkey`); `prove.json` records only
 `inputHash`, `vkHash` and the signal count. Test harnesses must hard-code these names.
+
+## 19. `ctg zk build --embed-vk` is incompatible with an immutable verifier; struct deployArgs work as JSON
+
+`--embed-vk` writes `contracts/verifier/src/vk.rs` (10.5 KB, `embedded_vk(env)`) and its warning tells you to `ctg upgrade`
+the verifier, which needs the admin and upgrade entrypoint DEC-11 removes. Not used. What works: `deployArgs` values are
+passed verbatim after `--`, and the Stellar CLI accepts a JSON object for a struct, so
+`deployArgs: { vk: '{"alpha":"<hex>",...}' }` deploys the key as a constructor argument (`scripts/vk.ts`, `docs/deploy.md`).
+The on-chain `vk_hash` matched the locally computed hash. Caatinga stores the whole JSON in `caatinga.artifacts.json`
+(`resolvedDeployArgs`), which is gitignored.
+
+## 20. `ctg deploy` needs `caatinga.artifacts.json` to exist
+
+On a fresh checkout `ctg deploy election --network testnet --source <id>` fails with `CAATINGA_ARTIFACT_NOT_FOUND`
+("Run ctg init, or create the artifacts file before deploying"). The file is gitignored here, so it is created by hand as
+`{"version":2,"project":"duplicata-zk","networks":{}}` (the demo script does this). `ctg init` was not tried because it may
+rewrite the config.
+
+## 21. `ctg zk prove` has no input flag; generated witness code breaks in an ESM project
+
+`ctg zk prove` reads only `circuits/<name>/input.json`, so scripts must overwrite the tracked file and restore it. The
+generated `main_js/generate_witness.js` is CommonJS and fails with "require is not defined in ES module scope" when run from
+a project whose `package.json` has `"type": "module"`; fixtures/gen.sh copies `main_js` next to a `{"type":"commonjs"}`.
+
+## 22. Stellar CLI behaviour that matters for an end-to-end script (30.0.1)
+
+- A failed simulation prints `error: transaction simulation failed: HostError: Error(Contract, #N)` and submits nothing, so
+  contract-level rejections have no transaction hash.
+- `set_root` signed by a non-registrar identity never reaches the network: the CLI stops with `Missing signing key for
+  account <registrar>`. The on-chain verdict is obtained by building the transaction with `--build-only` as the attacker and
+  calling `simulateTransaction` with `authMode: "enforce"`, which returns `Error(Auth, InvalidAction)`.
+- `--build-only` prints the unsigned XDR on stdout; the transaction hash and explorer link appear only on stderr after send.
+- Caatinga warns that Stellar CLI 30.0.1 and `@stellar/stellar-sdk` 16.4.1 are newer than the last-tested 28.0.0 and 16.0.1.
+  Deploy, build and bindings worked regardless.
+
+## 23. The first vote after a deploy pays rent for the verifier instance
+
+`cast_vote` extends the TTL of the election instance and, through the cross-contract call, of the verifier instance (which
+holds the 3.7 KB key). On a fresh deployment the first vote is much more expensive than later ones (docs/costs.md). The
+rent part varied between runs on the same day, so it is reported as a range.
+
