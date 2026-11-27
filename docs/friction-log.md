@@ -25,13 +25,13 @@ the pinned download.
 ## 2. `ctg zk init` in an existing empty directory fails
 
 ```
-$ cd duplicata-zk && npx ctg zk init
+$ cd sigilo && npx ctg zk init
   No caatinga.config.ts found in the current directory. Run `ctg zk init <projectName>` to create a new project.
   Code: CAATINGA_UNEXPECTED_ERROR
 ```
 
 The no-argument form is documented as "add ZK files to the current project" but needs an existing config. Also the code is
-`UNEXPECTED_ERROR` for an expected condition. Workaround: `ctg zk init duplicata-zk` from the parent directory (it reuses an
+`UNEXPECTED_ERROR` for an expected condition. Workaround: `ctg zk init sigilo` from the parent directory (it reuses an
 existing folder).
 
 ## 3. Circuit path and name are fixed to the template
@@ -158,7 +158,7 @@ The on-chain `vk_hash` matched the locally computed hash. Caatinga stores the wh
 
 On a fresh checkout `ctg deploy election --network testnet --source <id>` fails with `CAATINGA_ARTIFACT_NOT_FOUND`
 ("Run ctg init, or create the artifacts file before deploying"). The file is gitignored here, so it is created by hand as
-`{"version":2,"project":"duplicata-zk","networks":{}}` (the demo script does this). `ctg init` was not tried because it may
+`{"version":2,"project":"sigilo","networks":{}}` (the demo script does this). `ctg init` was not tried because it may
 rewrite the config.
 
 ## 21. `ctg zk prove` has no input flag; generated witness code breaks in an ESM project

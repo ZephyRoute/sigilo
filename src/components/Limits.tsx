@@ -1,6 +1,6 @@
 import { Section } from "./ui";
 
-const THREAT_MODEL = "https://github.com/ZephyRoute/duplicata-zk/blob/main/docs/threat-model.md";
+const THREAT_MODEL = "https://github.com/ZephyRoute/sigilo/blob/main/docs/threat-model.md";
 
 export function Limits() {
   return (

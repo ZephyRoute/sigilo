@@ -17,7 +17,7 @@ const now = Math.floor(Date.now() / 1000);
 const todayDays = Math.floor(now / 86_400) + 25_567; // days since 1900-01-01
 
 export default defineConfig({
-  project: "duplicata-zk",
+  project: "sigilo",
   defaultNetwork: "testnet",
   contracts: {
     // Immutable verifier: the verification key is a constructor argument, there is no admin and no upgrade.
