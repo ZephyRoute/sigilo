@@ -1,0 +1,43 @@
+import { Section } from "./ui";
+
+const THREAT_MODEL = "https://github.com/ZephyRoute/duplicata-zk/blob/main/docs/threat-model.md";
+
+export function Limits() {
+  return (
+    <Section id="limits" title="What this proves, and what it does not" lede="Read this before trusting any result on this page.">
+      <div className="split">
+        <div>
+          <h3>Proven</h3>
+          <ul>
+            <li>The voter knows a secret and a credential (birth date, nationality, expiry) that sits in the registrar&apos;s Merkle tree.</li>
+            <li>That credential meets the election&apos;s age cutoff, nationality and expiry rules at the stated date.</li>
+            <li>The nullifier is derived from the same secret and this election, so one credential can vote once.</li>
+            <li>The contract recorded the vote only after the proof verified on chain with the BLS12-381 host functions.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not proven or not provided</h3>
+          <ul>
+            <li>
+              <strong>Registrar trust.</strong> The registrar decides who is in the tree. It can add or omit voters. A compromised
+              registrar breaks eligibility, not vote secrecy.
+            </li>
+            <li>
+              <strong>Synthetic data.</strong> Every holder here is fictional. Nothing proves a credential came from a real passport.
+              The NFC reader is out of scope.
+            </li>
+            <li>
+              <strong>Single-party development setup.</strong> The proving key comes from one contribution. Whoever kept its secret
+              can forge proofs the verifier accepts. A real deployment needs a multi-party ceremony.
+            </li>
+            <li>The choice is public. Anonymity is limited to the size of the tree. Network metadata, coercion and receipt-freeness are out of scope.</li>
+            <li>Not audited.</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        Full analysis: <a href={THREAT_MODEL}>threat model</a>.
+      </p>
+    </Section>
+  );
+}

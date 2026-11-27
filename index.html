@@ -3,10 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>duplicata-zk</title>
+    <title>Duplicata ZK | Anonymous eligibility voting on Soroban</title>
+    <meta
+      name="description"
+      content="Prove in your browser that you are an eligible voter without revealing who you are, then cast one verifiable vote on a Soroban election. Groth16 over BLS12-381, synthetic data, Stellar testnet."
+    />
+    <meta name="robots" content="index,follow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3eee4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Duplicata ZK: anonymous eligibility voting on Soroban" />
+    <meta
+      property="og:description"
+      content="Generate a Groth16 proof in the browser, cast one vote per credential, and watch the contract reject replays, forgeries and ineligible holders."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Duplicata ZK: anonymous eligibility voting on Soroban" />
+    <meta name="twitter:description" content="In-browser Groth16 proving and on-chain verification with Soroban BLS12-381 host functions. Synthetic data, testnet." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%238a2d1f'/%3E%3Cpath d='M9 9h8a7 7 0 0 1 0 14H9z' fill='none' stroke='%23f3eee4' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Duplicata ZK",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any modern browser",
+        "description": "Zero-knowledge eligibility proofs and one-vote-per-credential elections on Soroban. Demonstration with synthetic data on Stellar testnet."
+      }
+    </script>
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>This demo generates zero-knowledge proofs in the browser and needs JavaScript enabled.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

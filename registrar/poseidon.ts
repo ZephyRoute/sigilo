@@ -19,7 +19,7 @@ const CONSTANTS_PATH = fileURLToPath(
 let source: string | undefined;
 const cache = new Map<number, { C: bigint[]; M: bigint[][] }>();
 
-function params(t: number): { C: bigint[]; M: bigint[][] } {
+export function params(t: number): { C: bigint[]; M: bigint[][] } {
   const hit = cache.get(t);
   if (hit) return hit;
   source ??= readFileSync(CONSTANTS_PATH, "utf8");

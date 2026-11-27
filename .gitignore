@@ -14,3 +14,8 @@ src/bindings/
 # Soroban test snapshots
 test_snapshots/
 .worktrees/
+
+# Browser proving artifacts and per-deployment config (copied by scripts/copy-web-artifacts.ts)
+public/zk/
+public/deployments.json
+.env.local
