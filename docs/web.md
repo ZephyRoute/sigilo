@@ -125,6 +125,32 @@ All attacks run by simulation and nothing is submitted. Replay and tamper use ho
 check cannot mask the proof check (the contract checks the nullifier before the proof). Underage uses holder 1 and fails at the age
 assertion (`main.circom` line 74). The non-registrar `set_root` is simulated with authorization enforced.
 
+## Attack lab
+
+`#lab` is a public page that makes soundness visible without cryptography background. Each card takes a valid proof, damages it in one
+specific way in the browser (`src/lib/lab.ts`, same encoders and prover as the voter flow) and simulates `cast_vote` (or `set_root`) against
+a live testnet election with `simulateTransaction` from a throwaway, unfunded source account. Nothing is submitted, no fee is paid, no key is
+used and no nullifier is consumed, because a simulation never writes. The page prints the error the chain returned next to the expected one
+and marks pass or fail; "Run all" runs every card in turn with a progress list. A control card simulates the unchanged proof of a credential
+that has not voted and shows it accepted, then reads the tally and `nullifier_used` to show nothing changed.
+
+Cases, each tied to a test in `tests/attack-matrix/src/matrix.rs`: changed nullifier, flipped vote, a proof of another credential, swapped proof
+points (`InvalidProof`, 15); nullifier plus the field order (`NonCanonicalSignal`, 7); unknown root (8); wrong election id (9); wrong age cutoff (10);
+wrong nationality (11); date before the ledger day (13); replayed nullifier (14); `set_root` by a non-registrar (`Error(Auth, InvalidAction)`).
+Not run, and listed on the page: the wrong-verification-key negative control (the unpinned template verifier is not deployed on testnet), window and
+deployment guards, and the underage witness failure (it stays in the attack panel).
+
+Target election: `src/lib/lab.target.json`, written by `bun scripts/setup-lab-election.ts`. The script deploys a fresh verifier and election with a
+throwaway friendbot-funded registrar, posts the synthetic registry root, keeps the window open for a month and casts one vote for credential 0 so the
+replay case has a spent nullifier. Credential 4 stays unspent and is the one the control and the other cases use. Live proving needs the zkey of the build
+whose key that verifier pins (`vkHash` in the target file), copied with `bun run web:artifacts`; the zkey is not committed.
+
+Recorded run: `bun scripts/record-attack-lab.ts` runs every case against the target and writes `src/lib/lab.recording.json` with the ledger number and
+time of each call, refusing to write if any case does not behave as expected. The page uses it only when the node or election is unreachable or the
+build has no proving key, under a banner that says "Recorded run, not live", and offers it as an explicit view otherwise. Testnet resets will end the live
+election; rerun the two scripts to renew both files. `tests/web/lab.test.ts` covers the catalog, the construction of every attack, the result comparison and the
+recording loader.
+
 ## Tests
 
 `bun run test:web` covers the ephemeral submission path with a mocked network (`tests/web/anon.test.ts`; the live path is `scripts/e2e-anonymous-vote.ts`), the ledger-day logic with a fake clock and fake ledger time (`tests/web/ledgerDay.test.ts`), the pure audit checks with fixtures (`tests/web/audit.test.ts`), error mapping (checked against `ElectionError` in the contract source), config, input building, byte layout
