@@ -1,96 +1,106 @@
 # duplicata-zk
 
-Groth16 eligibility proofs over BLS12-381 for Soroban, built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`).
-The target is an anonymous, double-vote-resistant election where eligibility comes from a credential
-(age, nationality, expiry) issued by an off-chain registrar. This repository is at an early stage: see Status.
+Anonymous, double-vote-resistant voting on Soroban. A voter proves in zero knowledge that they hold an eligible credential
+(age, nationality, not expired) issued into a registrar's Merkle tree, and casts a vote that an on-chain election contract
+tallies once per election. Groth16 over BLS12-381, built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`) and verified with the
+Soroban BLS12-381 host functions (CAP-0059).
 
-## Status
+## What it proves, and what it does not
 
-| Piece | State |
-|---|---|
-| `circuits/eligible_vote` | v0. Age, expiry, nationality and vote-range predicates. Merkle membership is NOT implemented (`root` is a public signal bound only by a dummy square). The nullifier is `secret^2 + election_id`, which is NOT a hash and is not secure: placeholder for the public-signal layout. |
-| `circuits/lib` | Poseidon over the BLS12-381 scalar field (circom template, vectors). Not yet wired into `eligible_vote`. |
-| `contracts/verifier` | Unmodified Caatinga template: verification key supplied by the caller, `Ok(false)` on an invalid proof. Not safe to use as is. |
-| `contracts/election`, `registrar/` | Not started. |
+Proven by the circuit (`docs/circuit.md`), checked on chain by `election.cast_vote`:
 
-## Public signals (7)
+- the prover knows a `secret` and a credential `(birth_days, nationality, expiry)` whose leaf is in the tree with the posted root;
+- `birth_days <= min_birth_cutoff_days`, `expiry > today_days`, and `required_nationality` matches (or is 0, any);
+- the nullifier is `Poseidon2(secret, election_id)`, so one credential yields one nullifier per election and a second vote is rejected;
+- the vote is a valid choice. The contract also checks the root is a known one, the election id and parameters, the date
+  against ledger time (one day of tolerance), the voting window, and that every public signal is canonical (below the field order).
 
-snarkjs order: outputs first, then public inputs in declaration order.
+Not proven or not provided: that the credential came from a real passport (the registrar is trusted for eligibility, not for
+anonymity), receipt-freeness or coercion resistance, anonymity beyond the size of the tree, protection against network
+metadata, or a trustworthy setup (see Limitations).
 
-| # | Signal | Meaning |
+## Architecture
+
+```mermaid
+flowchart LR
+  P[Passport data<br/>synthetic] --> R[Registrar<br/>off chain]
+  R -->|credential + Merkle path| V[Voter<br/>ctg zk prove]
+  R -->|set_root, registrar auth| E[election contract]
+  V -->|cast_vote: proof + 7 public signals| E
+  E -->|verify_proof| W[verifier contract<br/>VK fixed at deploy]
+  E --> T[(nullifiers, tally, root history)]
+```
+
+Public signals, 32-byte big-endian field elements, in this order: `[root, nullifier, election_id, vote, min_birth_cutoff_days,
+required_nationality, today_days]`. Dates are days since 1900-01-01.
+
+| Piece | Path | Notes |
 |---|---|---|
-| 0 | `nullifier` (output) | v0 placeholder |
-| 1 | `root` | registrar root (unconstrained in v0) |
-| 2 | `election_id` | |
-| 3 | `vote` | 0 or 1 |
-| 4 | `min_birth_cutoff_days` | `birth_days <= cutoff` |
-| 5 | `required_nationality` | equals private `nationality` |
-| 6 | `today_days` | `today_days < expiry_days` |
+| Circuit | `circuits/eligible_vote` | v1: Poseidon Merkle membership (depth 10), nullifier, predicates; 3,397 non-linear constraints |
+| Poseidon | `circuits/lib` | Poseidon over the BLS12-381 scalar field; parity test against the Soroban host function in `tests/poseidon-host` |
+| Verifier | `contracts/verifier` | Verification key is a constructor argument; no setter, no admin, no upgrade; signals checked canonical |
+| Election | `contracts/election` | Pins one verifier and one registrar at construction; root history; nullifier set; tally; events |
+| Registrar | `registrar/` | Credential model, Poseidon, Merkle tree, witness input (bun tests) |
+| Attack matrix | `tests/attack-matrix` | 20 tests with real proofs from the v1 circuit, plus the template verifier as a negative control |
 
-Private inputs: `secret`, `birth_days`, `nationality`, `expiry_days`. Dates are days since 1900-01-01 (32 bits).
+Threat model: [`docs/threat-model.md`](docs/threat-model.md). Circuit details: [`docs/circuit.md`](docs/circuit.md).
+Deploy details: [`docs/deploy.md`](docs/deploy.md). Costs: [`docs/costs.md`](docs/costs.md). Tooling notes: [`docs/friction-log.md`](docs/friction-log.md).
 
-## Requirements
+## Deployed on Stellar testnet
 
-Node 22, bun or npm, Rust (with `wasm32v1-none`), Stellar CLI, circom 2.x. Windows is not supported by `ctg zk build`.
-On Apple silicon `ctg zk build` needs a local workaround, see `docs/friction-log.md` item 1:
+From the last run of `bun run demo:testnet` (2026-11-27). Testnet resets invalidate these IDs; the script deploys a fresh pair each run.
+
+| Contract | ID |
+|---|---|
+| verifier | [`CCQOENY7WOWBGETZOMKEQ3JP6BKZG2OA5WB3AITJSLWFDFLK367LCMXE`](https://stellar.expert/explorer/testnet/contract/CCQOENY7WOWBGETZOMKEQ3JP6BKZG2OA5WB3AITJSLWFDFLK367LCMXE) |
+| election | [`CCECXONFXKXMA3UHTE66HDPNRY5Y756KWPUAGLIWI2X67CR7HE5YCSB2`](https://stellar.expert/explorer/testnet/contract/CCECXONFXKXMA3UHTE66HDPNRY5Y756KWPUAGLIWI2X67CR7HE5YCSB2) |
+
+The full transcript, with transaction hashes, links and the exact error of every rejected call, is in
+[`docs/testnet-transcript.md`](docs/testnet-transcript.md). Measured `cast_vote`: about 70.2M CPU instructions (17.6% of the
+400M limit) and 0.034 XLM in steady state (`docs/costs.md`).
+
+## Quick start
+
+Requirements: Node 22, bun, Rust 1.99.1 with `wasm32v1-none`, Stellar CLI 30.0.1, circom 2.x (Caatinga downloads its own on
+Linux and Intel macOS). Windows is not supported by `ctg zk build`.
 
 ```sh
 bun install
-./scripts/enable-macos-arm64.sh     # Apple silicon only, rerun after each install
+./scripts/enable-macos-arm64.sh        # Apple silicon only, rerun after each install (friction log 1)
+npx ctg zk build eligible_vote         # compile + single-party DEV trusted setup
+npx ctg zk prove eligible_vote         # proves circuits/eligible_vote/input.json
+bun run test                           # bun test registrar + cargo tests of every crate (needs the build above)
 ```
 
-## Build, prove, verify
+Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && cargo test)`,
+`python3 -I scripts/check-poseidon-constants.py 2 3 4 5 6`. Regenerate the attack-matrix fixtures with
+`tests/attack-matrix/fixtures/gen.sh` after `ctg zk build`.
+
+## Reproduce the testnet run
 
 ```sh
-npx ctg zk build eligible_vote      # compile + single-party DEV trusted setup (not for production)
-npx ctg zk prove eligible_vote      # reads circuits/eligible_vote/input.json
-npx ctg estimate verify eligible_vote
-npx ctg build verifier
-npx ctg deploy verifier --network testnet --source <identity>
-npx ctg zk invoke eligible_vote --network testnet --source <identity>
+bun run demo:testnet
 ```
 
-An input that violates a predicate (for example `birth_days` above the cutoff) fails at witness generation with
-`Assert Failed`. Use a throwaway identity funded by friendbot for testnet; never commit keys.
-Verification cost is in `docs/costs.md` (about 69.2M CPU instructions for 7 signals).
+The script creates and funds two throwaway Stellar CLI identities (`zk-throwaway-2`, `zk-throwaway-3`) through friendbot when they
+do not exist; keys stay in the Stellar CLI's local config and are never printed. It then builds and deploys the verifier and the
+election with `ctg deploy` (the verification key is passed as a JSON constructor argument, see `docs/deploy.md`), and runs:
 
-## Poseidon over BLS12-381
+1. the registrar posts the credential-tree root with `set_root`;
+2. a voter generates real proofs with `ctg zk prove`;
+3. rejected: a tampered public signal (`InvalidProof`), a proof made for another election (`ElectionIdMismatch`, and `InvalidProof` when
+   the election id is relabeled), `set_root` by a non-registrar (`Error(Auth, InvalidAction)`);
+4. two valid votes are accepted and the tally increments; their simulated and charged fees are printed;
+5. rejected: the same nullifier again (`NullifierUsed`).
 
-circomlib's Poseidon constants are BN254-only. `circuits/lib/poseidon_bls12381.circom` wraps
-`poseidon-bls12381-circom` 1.0.0 (x^5 S-box, t = 2..6, R_F = 8, R_P = 56/57). Checks:
+The manual workflow `.github/workflows/testnet-e2e.yml` runs the same script with identities generated in the runner and no repository secrets.
 
-```sh
-./scripts/poseidon-vectors.sh                       # circom + snarkjs -> circuits/lib/vectors.json
-(cd tests/poseidon-host && cargo test)              # same vectors through soroban-poseidon, which calls the host
-                                                    # function poseidon_permutation (field BLS12_381)
-python3 -I scripts/check-poseidon-constants.py 2 3 4 5 6   # re-derives constants and MDS with the hadeshash Grain generator
-```
+## Limitations
 
-The host test uses the SDK test environment (same host implementation as the network), not a deployed contract call.
-The host function does not validate parameter security; parameters are supplied by the caller.
-
-## Layout
-
-```
-caatinga.config.ts          circuit and contract registry (curve must be bls12381)
-circuits/eligible_vote/     v0 circuit and input.json
-circuits/lib/               Poseidon BLS12-381 template, tests, vectors.json
-contracts/verifier/         Groth16 verifier (Caatinga template)
-contracts/election/         placeholder
-registrar/                  placeholder
-tests/poseidon-host/        Rust parity test against the Soroban host Poseidon
-src/, index.html, vite.*    Caatinga template frontend (unchanged)
-docs/                       costs.md, friction-log.md
-scripts/                    helpers
-```
-
-## Curve support in `ctg zk`
-
-Only BLS12-381 is accepted. `curve: "bn254"` fails validation with
-`CAATINGA_INVALID_CONFIG ... expected "bls12381"`, and the Caatinga docs list BN254 as out of scope. Soroban itself has
-BN254 host functions; the limit is in Caatinga.
-
-## Security notes
-
-The trusted setup produced by `ctg zk build` is single-party and for development only. The template verifier accepts a
-caller-supplied verification key. The circuit is v0 and has no membership or nullifier soundness yet.
+- **Synthetic data.** Credentials come from a fictional registry (`registrar/credential.ts`). No real passport data is used or stored.
+- **Registrar trust.** The registrar decides who is in the tree and can add or omit voters. A registrar compromise breaks eligibility, not vote secrecy.
+- **Single-party development setup.** `ctg zk build` runs one contribution; whoever holds its toxic waste can forge proofs the verifier accepts. A production deployment needs a multi-party ceremony.
+- **No NFC reader.** Reading a passport chip is out of scope; the registrar consumes already-extracted fields.
+- **Not audited.** The contracts are tested, not audited. Soroban rent is paid by whoever submits; the first vote after a deploy refreshes instance TTLs and costs more.
+- **Verifier is per key.** A different circuit or key needs a new verifier deployment; the election pins the verifier address.
+- **Curve.** `ctg zk` supports BLS12-381 only.
