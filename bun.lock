@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "duplicata-zk",
+      "name": "sigilo",
       "dependencies": {
         "@caatinga/core": "^3.14.0",
         "@caatinga/zk": "^3.14.0",

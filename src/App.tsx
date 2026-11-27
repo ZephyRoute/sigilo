@@ -124,7 +124,7 @@ export default function App() {
       </main>
       <footer className="foot wrap">
         <p>
-          Duplicata ZK. Contracts: election{" "}
+          Sigilo. Contracts: election{" "}
           {dep ? <a href={`${dep.explorerBase}/contract/${dep.election}`} rel="noreferrer noopener" target="_blank">{dep.election.slice(0, 8)}…</a> : "not configured"}
           , verifier{" "}
           {dep ? <a href={`${dep.explorerBase}/contract/${dep.verifier}`} rel="noreferrer noopener" target="_blank">{dep.verifier.slice(0, 8)}…</a> : "not configured"}.

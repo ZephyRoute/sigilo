@@ -43,5 +43,9 @@ export function unsafeDeterministicRng(seed: string): Rng {
   };
 }
 
-/** Seed of the synthetic demo registry. Its secrets are derivable by anyone: demo data only. */
+/**
+ * Seed of the synthetic demo registry. Its secrets are derivable by anyone: demo data only.
+ * Protocol constant: the seed determines every synthetic credential, and therefore the committed fixtures, Merkle roots,
+ * circuit inputs and proofs. Do not change the string, whatever the project is called.
+ */
 export const SYNTHETIC_SEED = "duplicata/synthetic-demo/v1";

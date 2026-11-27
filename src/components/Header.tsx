@@ -36,7 +36,7 @@ export function Header(props: { network?: string; view?: "voter" | "audit" }) {
         <div className="top__brand">
           <span className="logo" aria-hidden="true" />
           <div>
-            <p className="top__name">Duplicata ZK</p>
+            <p className="top__name">Sigilo</p>
             <p className="top__tag">One credential, one vote, no identity</p>
           </div>
         </div>

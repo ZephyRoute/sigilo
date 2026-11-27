@@ -70,7 +70,7 @@ const must = (r: Run, what: string) => {
 for (const f of [`${ART}/verification_key.json`, `${ART}/circuit_final.zkey`, `${ART}/main_js/main.wasm`]) {
   if (!existsSync(f)) throw new Error(`missing ${f}: run \`npx ctg zk build eligible_vote\` first`);
 }
-if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "duplicata-zk", networks: {} }));
+if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "sigilo", networks: {} }));
 
 // ---- identity and deploy (same path as scripts/demo-testnet.ts) --------------------------------------
 async function fundWithRetry(alias: string) {

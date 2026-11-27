@@ -1,9 +1,9 @@
-# duplicata-zk
+# Sigilo
 
-Anonymous, double-vote-resistant voting on Soroban. A voter proves in zero knowledge that they hold an eligibility credential
+Sigilo: private voting with an eligibility credential, Groth16 on BLS12-381 on Soroban, built with Caatinga. Named for the
+Brazilian principle of the secret ballot ("sigilo do voto"). A voter proves in zero knowledge that they hold an eligibility credential
 (age, nationality, not expired) issued into a registrar's Merkle tree from already-extracted fields, and casts a vote that an
-on-chain election contract tallies once per credential secret. Groth16 over BLS12-381, built with Caatinga (`@caatinga/cli`
-3.14.0, `ctg zk`) and verified with the Soroban BLS12-381 host functions (CAP-0059).
+on-chain election contract tallies once per credential secret. Built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`) and verified with the Soroban BLS12-381 host functions (CAP-0059).
 
 ## Verdict first
 
@@ -42,7 +42,7 @@ cargo install --locked --git https://github.com/iden3/circom   # circom 2.1.9 or
 npx ctg zk build eligible_vote     # compile + single-party DEV setup: about 8 minutes on a clean Apple silicon machine
 npx ctg zk prove eligible_vote     # proves circuits/eligible_vote/input.json
 bun run test                       # bun tests + every cargo crate
-echo '{"version":2,"project":"duplicata-zk","networks":{}}' > caatinga.artifacts.json   # needed before ctg deploy; the demo script creates it
+echo '{"version":2,"project":"sigilo","networks":{}}' > caatinga.artifacts.json   # needed before ctg deploy; the demo script creates it
 bun run demo:testnet               # deploys and runs the whole flow on testnet
 ```
 
@@ -51,9 +51,9 @@ minute. `caatinga.artifacts.json` is a per-network deployment record and is git-
 with `wasm32v1-none`, Stellar CLI 30.0.1, `@caatinga/*` 3.14.0, `soroban-sdk` 28.0.0, snarkjs 0.7.5 (installed by Caatinga), circom
 2.1.9 or newer 2.x. Windows is not supported by `ctg zk build`.
 
-## Rule checklist
+## Coverage map
 
-| Requirement | Where it is satisfied |
+| Property | Where it is covered |
 |---|---|
 | Caatinga `ctg zk init` and `ctg zk build` used | `caatinga.config.ts` (`zk.circuits.eligible_vote`), `npx ctg zk build eligible_vote`; `ctg zk init` layout notes in friction log 3 |
 | Original circuit | `circuits/eligible_vote/main.circom`, `docs/circuit.md` (3,397 non-linear constraints) |
@@ -62,7 +62,6 @@ with `wasm32v1-none`, Stellar CLI 30.0.1, `@caatinga/*` 3.14.0, `soroban-sdk` 28
 | Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` |
 | Threat model | `docs/threat-model.md` |
 | Friction log | `docs/friction-log.md` |
-| Demo video | placeholder: link to be added |
 
 ## What it proves, and what it does not
 
@@ -192,3 +191,7 @@ predicates, so the effective anonymity set in the demo is 2. The circuit depth i
 - **Not audited.** The contracts are tested, not audited. Soroban rent is paid by whoever submits; the first vote after a deploy refreshes instance TTLs and costs more.
 - **Verifier is per key.** A different circuit or key needs a new verifier deployment; the election pins the verifier address.
 - **Curve.** `ctg zk` supports BLS12-381 only.
+
+## License
+
+Apache-2.0. See [`LICENSE`](LICENSE).

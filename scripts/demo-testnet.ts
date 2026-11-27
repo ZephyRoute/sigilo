@@ -101,7 +101,7 @@ say(`registrar identity ${REGISTRAR} ${registrarAddr}`);
 say(`attacker identity  ${ATTACKER} ${attackerAddr}`);
 
 if (!existsSync(`${ART}/verification_key.json`)) must(run("npx", ["ctg", "zk", "build", CIRCUIT]), "ctg zk build");
-if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "duplicata-zk", networks: {} }));
+if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "sigilo", networks: {} }));
 must(run("npx", ["ctg", "build"]), "ctg build");
 if (!REUSE) {
   // The election window opens shortly after the deploy so the root can still be posted first (roots freeze at opens_at).

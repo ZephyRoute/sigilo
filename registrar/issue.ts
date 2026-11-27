@@ -18,7 +18,7 @@ export class IssuanceError extends Error {
 }
 
 /**
- * One issued credential, as persisted. `doc` is HMAC-SHA256(salt, "duplicata/doc/v1" 0x00 issuing
+ * One issued credential, as persisted. `doc` is HMAC-SHA256(salt, "sigilo/doc/v1" 0x00 issuing
  * 0x00 number) in hex, so the file does not reveal document numbers without the salt. `commitment`
  * and `leaf` are decimal strings; the leaf is public anyway (it is in the published tree).
  */
@@ -106,7 +106,7 @@ export class Registrar {
 
   /** Dedupe key for a document: one per (issuing state, document number). */
   documentKey(issuingState: string, documentNumber: string): string {
-    return createHmac("sha256", this.salt).update(`duplicata/doc/v1\0${issuingState}\0${documentNumber}`).digest("hex");
+    return createHmac("sha256", this.salt).update(`sigilo/doc/v1\0${issuingState}\0${documentNumber}`).digest("hex");
   }
 
   /**
