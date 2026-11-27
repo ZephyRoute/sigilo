@@ -22,23 +22,10 @@ The registrar turns an already-extracted passport MRZ and a voter commitment int
 
 ## Data flow
 
-```mermaid
-sequenceDiagram
-    participant V as Voter
-    participant R as Registrar
-    participant S as Registry file
-    participant E as Election contract
-    V->>V: voter keygen: secret (31 random bytes), c = Poseidon(secret)
-    V->>R: MRZ text + c  (secret never leaves the voter)
-    R->>R: parse MRZ, check digits, expiry, nationality
-    R->>S: document key (HMAC) seen before?
-    S-->>R: no
-    R->>R: leaf = Poseidon4(c, birth, nationality, expiry), append to tree
-    R->>S: append {doc key, c, leaf}
-    R-->>V: leaf index, siblings, root
-    R->>E: set_root(root)  (operator step, only before opens_at)
-    V->>E: proof(secret, path) + vote
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/credential-issuance-dark.svg">
+  <img alt="Credential issuance sequence: the voter sends an MRZ and a commitment to the registrar, which checks the MRZ and expiry, dedupes the document, builds the leaf, appends it to the tree, returns the path and root, and posts the root to the election with set_root before opens_at, after which roots are frozen." src="diagrams/credential-issuance.svg">
+</picture>
 
 ## Trust model
 

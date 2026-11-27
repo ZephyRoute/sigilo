@@ -1,0 +1,86 @@
+<svg viewBox="0 0 960 572" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trust-model-title trust-model-desc">
+<title id="trust-model-title">Trust model and limits</title>
+<desc id="trust-model-desc">The registrar, the single-party proving setup and the deployer are trusted and not proven; the Groth16 proof, the election contract and the verifier contract enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote remain linkable.</desc>
+<style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
+<defs><marker id="trust-model-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4B515B"/></marker><marker id="trust-model-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E6B57"/></marker></defs>
+<rect width="100%" height="100%" fill="#F6F7F8"/>
+<rect x="24" y="48" width="288" height="336" rx="8" fill="rgba(21,24,30,0.02)" stroke="rgba(21,24,30,0.14)" stroke-width="0.8"/><rect x="40" y="40" width="137" height="16" rx="2" fill="#F6F7F8"/><text x="108.5" y="52" fill="#646A73" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">TRUSTED, NOT PROVEN</text>
+<rect x="336" y="48" width="288" height="336" rx="8" fill="rgba(21,24,30,0.02)" stroke="rgba(21,24,30,0.14)" stroke-width="0.8"/><rect x="352" y="40" width="181" height="16" rx="2" fill="#F6F7F8"/><text x="442.5" y="52" fill="#646A73" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">PROVEN OR CHECKED ON CHAIN</text>
+<rect x="648" y="48" width="288" height="336" rx="8" fill="rgba(21,24,30,0.02)" stroke="rgba(21,24,30,0.14)" stroke-width="0.8"/><rect x="664" y="40" width="106" height="16" rx="2" fill="#F6F7F8"/><text x="717.0" y="52" fill="#646A73" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">STILL LINKABLE</text>
+<rect x="40" y="80" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="40" y="80" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="48" y="88" width="40" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.0" y="98" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">ROLE</text>
+<text x="168.0" y="121.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Registrar</text>
+<text x="168.0" y="140.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">decides who is eligible</text>
+<text x="168.0" y="156.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">learns MRZ fields and c</text>
+<rect x="40" y="184" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="40" y="184" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="48" y="192" width="41" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.5" y="202" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SETUP</text>
+<text x="168.0" y="225.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Single-party setup</text>
+<text x="168.0" y="244.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">toxic waste can forge proofs</text>
+<text x="168.0" y="260.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">production needs a ceremony</text>
+<rect x="40" y="288" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="40" y="288" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="48" y="296" width="40" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.0" y="306" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">ROLE</text>
+<text x="168.0" y="329.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Deployer</text>
+<text x="168.0" y="348.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">fixes the key and parameters</text>
+<text x="168.0" y="364.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">verifier pin is self-reported</text>
+<rect x="352" y="80" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="352" y="80" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#15181E" stroke-width="1"/>
+<rect x="360" y="88" width="41" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="380.5" y="98" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">PROOF</text>
+<text x="480.0" y="121.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Groth16 proof</text>
+<text x="480.0" y="140.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">leaf is in a posted root</text>
+<text x="480.0" y="156.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">age, nationality, expiry</text>
+<rect x="352" y="184" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="352" y="184" width="256" height="88" rx="6" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1.4"/>
+<rect x="360" y="192" width="58" height="14" rx="2" fill="none" stroke="#1B4A3C" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="389.0" y="202" fill="#1B4A3C" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
+<text x="480.0" y="225.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">election</text>
+<text x="480.0" y="244.0" fill="#1B4A3C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">root history, parameters, date</text>
+<text x="480.0" y="260.0" fill="#1B4A3C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">window, nullifier used once</text>
+<rect x="352" y="288" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="352" y="288" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#15181E" stroke-width="1"/>
+<rect x="360" y="296" width="58" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="389.0" y="306" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
+<text x="480.0" y="329.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">verifier</text>
+<text x="480.0" y="348.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">key fixed at deploy</text>
+<text x="480.0" y="364.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">no setter, no upgrade</text>
+<rect x="664" y="80" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="664" y="80" width="256" height="88" rx="6" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
+<rect x="672" y="88" width="58" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="701.0" y="98" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">METADATA</text>
+<text x="792.0" y="121.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Funding account</text>
+<text x="792.0" y="140.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">faucet pays the one-time key</text>
+<text x="792.0" y="156.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">funding and vote are adjacent</text>
+<rect x="664" y="184" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="664" y="184" width="256" height="88" rx="6" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
+<rect x="672" y="192" width="58" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="701.0" y="202" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">METADATA</text>
+<text x="792.0" y="225.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Timing</text>
+<text x="792.0" y="244.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">a vote soon after funding</text>
+<text x="792.0" y="260.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">bursts narrow the candidates</text>
+<rect x="664" y="288" width="256" height="88" rx="6" fill="#F6F7F8"/>
+<rect x="664" y="288" width="256" height="88" rx="6" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
+<rect x="672" y="296" width="58" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="701.0" y="306" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">METADATA</text>
+<text x="792.0" y="329.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Network</text>
+<text x="792.0" y="348.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">IP seen by RPC node, faucet</text>
+<text x="792.0" y="364.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">browser fingerprint</text>
+<text x="24" y="424" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The registrar is trusted for eligibility, never for ballots: it never sees the secret.</text>
+<text x="24" y="448" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The vote and the nullifier are public; anonymity is the eligible voters in the root (demo: 5 leaves, 2 eligible).</text>
+<text x="24" y="472" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Without a faucet the web app refuses anonymous submission; a fee-bump relayer is designed, not built.</text>
+<line x1="32" y1="508" x2="928" y2="508" stroke="rgba(21,24,30,0.12)" stroke-width="0.8"/>
+<text x="32" y="536" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="96" y="526" width="20" height="14" rx="3" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="124" y="538" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Trusted, not enforced</text>
+<rect x="295" y="526" width="20" height="14" rx="3" fill="#F6F7F8" stroke="#15181E" stroke-width="1"/>
+<text x="323" y="538" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Enforced by proof or contract</text>
+<rect x="549" y="526" width="20" height="14" rx="3" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1.2"/>
+<text x="577" y="538" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Where the checks run</text>
+<rect x="742" y="526" width="20" height="14" rx="3" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
+<text x="770" y="538" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Visible to an observer</text>
+</svg>

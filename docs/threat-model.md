@@ -3,6 +3,11 @@
 Scope: `contracts/verifier` and `contracts/election`. The circuit, the registrar and the web client are covered
 elsewhere. Status: draft, reviewed by tests only; no external audit.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/trust-model-dark.svg">
+  <img alt="Trust model: the registrar, the single-party setup and the deployer are trusted and not proven; the proof, the election and the verifier enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote stay linkable." src="diagrams/trust-model.svg">
+</picture>
+
 ## Components and what each one guarantees
 
 | Component | Guarantee | Enforced by |

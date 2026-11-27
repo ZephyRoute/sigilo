@@ -1,6 +1,6 @@
 # Sigilo
 
-Sigilo: private voting with an eligibility credential, Groth16 on BLS12-381 on Soroban, built with Caatinga. Named for the
+Sigilo: private voting with an eligibility credential, Groth16 on BLS12-381 on Soroban. Named for the
 Brazilian principle of the secret ballot ("sigilo do voto"). A voter proves in zero knowledge that they hold an eligibility credential
 (age, nationality, not expired) issued into a registrar's Merkle tree from already-extracted fields, and casts a vote that an
 on-chain election contract tallies once per credential secret. Built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`) and verified with the Soroban BLS12-381 host functions (CAP-0059).
@@ -16,6 +16,13 @@ on-chain election contract tallies once per credential secret. Built with Caatin
 - **Brazil use case.** Age-gated or eligibility-gated voting in Brazil (for example a poll open only to adults of a given nationality)
   where a registrar attests the attribute and the voter proves it without revealing which eligible person voted. It does not replace
   the TSE ballot box.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="Sigilo architecture: the registrar builds the credential tree off chain and posts its root to the election contract, the voter browser proves eligibility and calls cast_vote on the election contract, which calls the verifier contract, and the auditor page reads the election views, events and the verifier key hash without a wallet." src="docs/diagrams/architecture.svg">
+</picture>
+
+System architecture. Diagram sources and the build script are in [`docs/diagrams`](docs/diagrams).
 
 ## 10-minute path (no circom, no proving)
 
@@ -79,15 +86,7 @@ metadata, or a trustworthy setup (see Limitations).
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  P[Synthetic credential record] --> R[Registrar<br/>off chain]
-  R -->|credential + Merkle path| V[Voter<br/>ctg zk prove]
-  R -->|set_root, registrar auth| E[election contract]
-  V -->|cast_vote: proof + 7 public signals| E
-  E -->|verify_proof| W[verifier contract<br/>VK fixed at deploy]
-  E --> T[(nullifiers, tally, root history)]
-```
+Diagrams: credential issuance in [`docs/registrar.md`](docs/registrar.md), proof and vote in [`docs/web.md`](docs/web.md), public signals in [`docs/circuit.md`](docs/circuit.md), trust model in [`docs/threat-model.md`](docs/threat-model.md).
 
 Public signals, 32-byte big-endian field elements, in this order: `[root, nullifier, election_id, vote, min_birth_cutoff_days,
 required_nationality, today_days]`. Dates are days since 1900-01-01.
