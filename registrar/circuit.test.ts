@@ -6,6 +6,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { MerkleTree } from "./merkle.ts";
+import { SYNTHETIC_SEED, unsafeDeterministicRng } from "./keygen.ts";
 import { circuitInput, daysSince1900, leafOf, syntheticRegistry, type Statement } from "./credential.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -41,7 +42,7 @@ function proveVerify(input: unknown, tamper?: (s: string[]) => void): boolean {
 }
 
 const SIGNAL_ORDER = ["root", "nullifier", "election_id", "vote", "min_birth_cutoff_days", "required_nationality", "today_days"];
-const creds = syntheticRegistry();
+const creds = syntheticRegistry(unsafeDeterministicRng(SYNTHETIC_SEED));
 const tree = new MerkleTree(creds.map(leafOf));
 const stmt: Statement = {
   election_id: 7n,

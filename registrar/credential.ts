@@ -1,5 +1,6 @@
 import { poseidon, poseidon1, poseidon2 } from "./poseidon.ts";
 import { MerkleTree, type MerklePath } from "./merkle.ts";
+import { generateSecret, type Rng } from "./keygen.ts";
 
 /** Synthetic credential. Never populate from a real passport. */
 export interface Credential {
@@ -17,9 +18,12 @@ export const daysSince1900 = (y: number, m: number, d: number): bigint =>
 /** c = Poseidon1(secret): the value the voter sends to the registrar. */
 export const commitment = (secret: bigint) => poseidon1(secret);
 
-/** leaf = Poseidon4(c, birth_days, nationality, expiry). */
-export const leafOf = (c: Credential) =>
-  poseidon([commitment(c.secret), c.birth_days, c.nationality, c.expiry]);
+/** leaf = Poseidon4(c, birth_days, nationality, expiry), from the commitment alone (registrar side). */
+export const leafFromCommitment = (c: bigint, birth_days: bigint, nationality: bigint, expiry: bigint) =>
+  poseidon([c, birth_days, nationality, expiry]);
+
+/** Same leaf from a full synthetic credential. */
+export const leafOf = (c: Credential) => leafFromCommitment(commitment(c.secret), c.birth_days, c.nationality, c.expiry);
 
 /** nullifier = Poseidon2(secret, election_id). */
 export const nullifierOf = (secret: bigint, electionId: bigint) => poseidon2(secret, electionId);
@@ -54,12 +58,17 @@ export function circuitInput(cred: Credential, tree: MerkleTree, index: number, 
   };
 }
 
-/** Fixed synthetic registry used by the demo and the tests. Fictional holders only. */
-export function syntheticRegistry(): Credential[] {
+/**
+ * Synthetic registry used by the demo and the tests. Fictional holders only. Secrets come from the
+ * injected `rng` (keygen's 31-byte draw); pass unsafeDeterministicRng(seed) to get reproducible,
+ * therefore PUBLIC, demo secrets. Never feed a real voter's secret or a deterministic RNG in production.
+ */
+export function syntheticRegistry(rng: Rng): Credential[] {
+  const secret = () => generateSecret(rng);
   return [
-    { secret: 123456789n, birth_days: daysSince1900(1990, 5, 17), nationality: 76n, expiry: daysSince1900(2032, 1, 1) },
-    { secret: 987654321n, birth_days: daysSince1900(2012, 3, 2), nationality: 76n, expiry: daysSince1900(2033, 6, 30) },
-    { secret: 555000111n, birth_days: daysSince1900(1985, 11, 9), nationality: 32n, expiry: daysSince1900(2031, 9, 12) },
-    { secret: 424242424n, birth_days: daysSince1900(1978, 2, 28), nationality: 76n, expiry: daysSince1900(2025, 12, 31) },
+    { secret: secret(), birth_days: daysSince1900(1990, 5, 17), nationality: 76n, expiry: daysSince1900(2032, 1, 1) },
+    { secret: secret(), birth_days: daysSince1900(2012, 3, 2), nationality: 76n, expiry: daysSince1900(2033, 6, 30) },
+    { secret: secret(), birth_days: daysSince1900(1985, 11, 9), nationality: 32n, expiry: daysSince1900(2031, 9, 12) },
+    { secret: secret(), birth_days: daysSince1900(1978, 2, 28), nationality: 76n, expiry: daysSince1900(2025, 12, 31) },
   ];
 }
