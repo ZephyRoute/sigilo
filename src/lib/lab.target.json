@@ -1,0 +1,17 @@
+{
+  "election": "CA3HZD3XWBRR4OODY333V36MT57SQGZ4Q5JZOWEJOYFU4IJCLNJNT6U2",
+  "verifier": "CAF6ZPASFWB4AMYA6HICWZURBGZSOZ2VIXI5RU5JUPVNBEGQIYGAXVYT",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "explorerBase": "https://stellar.expert/explorer/testnet",
+  "electionId": "21",
+  "vkHash": "4a874cccd577c05886e3c5bae126923a134eee46c3f2c58843129aaa5790698d",
+  "deployedAt": "2026-11-27T19:28:20.482Z",
+  "closesAt": 1798399590,
+  "validHolder": 4,
+  "replayHolder": 0,
+  "replayVote": {
+    "tx": "c6ca59c6d7dad8b9bad6a7471e09cf8111d5e5ce4816f6a6cfc18579fd2581d3",
+    "ledger": 5956811
+  }
+}
