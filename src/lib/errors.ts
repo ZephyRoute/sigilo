@@ -26,6 +26,8 @@ export const ELECTION_ERRORS: Record<number, ErrorInfo> = {
   17: { name: "VerifierSignalCountMismatch", plain: "The election was deployed against a verifier that does not expect 7 public signals." },
   18: { name: "VerifierKeyMismatch", plain: "The election was deployed against a verifier whose key hash is not the expected one." },
   19: { name: "RootsFrozen", plain: "Roots can only be posted before voting opens." },
+  20: { name: "TooManyChoices", plain: "The election was deployed with more choices than the circuit's vote range check allows (at most 8)." },
+  21: { name: "NationalityOutOfRange", plain: "The election was deployed with a required nationality outside the circuit's 16-bit range." },
 };
 
 export type ParsedChainError =
@@ -60,8 +62,8 @@ export const CIRCUIT_ASSERT_LINES: Record<number, string> = {
   74: "age predicate: birth_days <= min_birth_cutoff_days",
   80: "expiry predicate: today_days < expiry",
   83: "nationality predicate: required_nationality is 0 or equal to the holder's",
-  106: "Merkle membership: the computed root differs from the public root",
-  112: "nullifier: the public nullifier is not Poseidon(secret, election_id)",
+  108: "Merkle membership: the computed root differs from the public root",
+  114: "nullifier: the public nullifier is not Poseidon(secret, election_id)",
 };
 
 export interface WitnessFailure {
