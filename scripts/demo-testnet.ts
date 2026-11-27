@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { xdr } from "@stellar/stellar-sdk";
 import { MerkleTree } from "../registrar/merkle.ts";
 import { circuitInput, daysSince1900, leafOf, syntheticRegistry, type Credential } from "../registrar/credential.ts";
+import { SYNTHETIC_SEED, unsafeDeterministicRng } from "../registrar/keygen.ts";
 import { fr, proofArg } from "./vk.ts";
 
 const NET = "testnet";
@@ -96,7 +97,7 @@ say(`ctg prove.json vkHash ${pinned} (different hash function, same key; the on-
 // ---- registrar: build the tree and post the root -----------------------------------
 // Credential 0 is the main voter; credential 4 is a second eligible holder (synthetic, used for the steady-state cost).
 const second: Credential = { secret: 777000333n, birth_days: daysSince1900(1995, 3, 3), nationality: 76n, expiry: daysSince1900(2033, 1, 1) };
-const creds = [...syntheticRegistry(), second];
+const creds = [...syntheticRegistry(unsafeDeterministicRng(SYNTHETIC_SEED)), second];
 const tree = new MerkleTree(creds.map(leafOf));
 const rootHex = fr(tree.root.toString());
 say("\n[1] registrar posts the credential root");

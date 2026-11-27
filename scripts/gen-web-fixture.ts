@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { params } from "../registrar/poseidon.ts";
 import { MerkleTree } from "../registrar/merkle.ts";
 import { daysSince1900, leafOf, syntheticRegistry, type Credential } from "../registrar/credential.ts";
+import { SYNTHETIC_SEED, unsafeDeterministicRng } from "../registrar/keygen.ts";
 
 const OUT = new URL("../src/lib/registry.generated.json", import.meta.url);
 const OUT_P = new URL("../src/lib/poseidon-t3.generated.json", import.meta.url);
@@ -13,7 +14,7 @@ const NAMES = ["Marisol Teixeira Duarte", "Joaquim Pereira Lins", "Imogen Hartwe
 
 export function buildRegistry() {
   const second: Credential = { secret: 777000333n, birth_days: daysSince1900(1995, 3, 3), nationality: 76n, expiry: daysSince1900(2033, 1, 1) };
-  const creds = [...syntheticRegistry(), second];
+  const creds = [...syntheticRegistry(unsafeDeterministicRng(SYNTHETIC_SEED)), second];
   const tree = new MerkleTree(creds.map(leafOf));
   const s = (x: bigint) => x.toString();
   return {
