@@ -1,21 +1,31 @@
 # Sigilo
 
-Sigilo: private voting with an eligibility credential, Groth16 on BLS12-381 on Soroban. Named for the
-Brazilian principle of the secret ballot ("sigilo do voto"). A voter proves in zero knowledge that they hold an eligibility credential
-(age, nationality, not expired) issued into a registrar's Merkle tree from already-extracted fields, and casts a vote that an
-on-chain election contract tallies once per credential secret. Built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`) and verified with the Soroban BLS12-381 host functions (CAP-0059).
+Private voting on Stellar testnet: a voter proves in zero knowledge that they hold an eligibility credential (age, nationality, not expired) and casts one vote per credential, without revealing which eligible person voted. Groth16 on BLS12-381, verified by a Soroban contract with the CAP-0059 host functions. Named for the Brazilian principle of the secret ballot ("sigilo do voto"). Built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`).
+
+**Reviewing this repository?** Start with [`docs/REVIEWING.md`](docs/REVIEWING.md) (each claim, where it is true, the command that checks it, and its status) and [`AGENTS.md`](AGENTS.md) (repo map, build and test commands, conventions).
 
 ## Verdict first
 
 - **What it is.** An original Circom circuit (Poseidon Merkle membership at depth 10, nullifier, age, nationality and expiry
   predicates), an immutable Groth16 verifier contract, and an election contract, deployed and exercised on Stellar testnet.
   Valid proofs are accepted and invalid ones rejected by automated tests with real proofs.
-- **What a reviewer should run first.** The 10-minute path below: `bun install`, then `cargo test` on committed fixtures. No circom needed.
+- **What a reviewer should run first.** The 3-command path below. No circom needed.
 - **What it is not.** Not an audited system, not a document reader, and not a replacement for any official ballot box
-  (see "What it proves, and what it does not" and Limitations).
+  (see "What it proves, and what it does not" and Limitations). It uses synthetic credentials and a single-party development setup.
 - **Brazil use case.** Age-gated or eligibility-gated voting in Brazil (for example a poll open only to adults of a given nationality)
   where a registrar attests the attribute and the voter proves it without revealing which eligible person voted. It does not replace
   the TSE ballot box.
+
+## Reviewer path (3 commands, no circom, no proving)
+
+```sh
+bun install --frozen-lockfile
+bun test registrar && bun scripts/circuit-manifest.ts --check   # the circuit suite skips itself and says why without a build
+for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host tests/template-verifier; do cargo +1.99.1 test --manifest-path "$m/Cargo.toml"; done
+```
+
+Pass means every runner reports 0 failed. The attack matrix and verifier tests use proofs and keys committed under `tests/attack-matrix/fixtures`,
+so nothing is compiled from the circuit. The committed testnet evidence is in [`docs/testnet-transcript.md`](docs/testnet-transcript.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
@@ -23,19 +33,6 @@ on-chain election contract tallies once per credential secret. Built with Caatin
 </picture>
 
 System architecture. Diagram sources and the build script are in [`docs/diagrams`](docs/diagrams).
-
-## 10-minute path (no circom, no proving)
-
-```sh
-bun install --frozen-lockfile
-bun test registrar                      # Poseidon and registrar tests; the circuit suite skips itself and says why without a build
-for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host tests/template-verifier; do
-  cargo +1.99.1 test --manifest-path "$m/Cargo.toml"
-done
-```
-
-The attack matrix and verifier tests use proofs and keys committed under `tests/attack-matrix/fixtures`, so nothing is compiled
-from the circuit. Expected: verifier 9, election 8, attack matrix 24, Poseidon host parity 1, template verifier 6 passing.
 
 ## Full path (compile the circuit, prove, deploy)
 
