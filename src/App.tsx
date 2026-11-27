@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Auditor } from "./components/Auditor";
 import { Attacks } from "./components/Attacks";
 import { Credential } from "./components/Credential";
@@ -11,6 +11,7 @@ import { readCurrentRoot, readParams, readRootCount, readTally, type ElectionPar
 import { parseRoute } from "./lib/route";
 import { loadConfig, type ConfigState } from "./lib/config";
 import { REGISTRY, formatDays, todayDays } from "./lib/inputs";
+import { currentDay } from "./lib/ledgerDay";
 
 export default function App() {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
@@ -32,13 +33,17 @@ export default function App() {
   const [tally, setTally] = useState<number[] | undefined>();
   const [loadError, setLoadError] = useState<string | undefined>();
   const [holderIndex, setHolderIndex] = useState(0);
-  const today = useMemo(() => todayDays(), []);
+  // Client clock until the ledger day arrives; the ledger day is what the contract compares against.
+  const [today, setToday] = useState(() => todayDays());
 
   useEffect(() => {
     loadConfig(import.meta.env as Record<string, unknown>).then(setCfg);
   }, []);
 
   const dep = cfg?.status === "ready" ? cfg.deployment : undefined;
+  useEffect(() => {
+    if (dep) currentDay(dep).then((r) => setToday(r.days));
+  }, [dep]);
   const auditing = route.view === "audit";
 
   const refreshTally = useCallback(async () => {
