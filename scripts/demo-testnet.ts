@@ -5,8 +5,11 @@
 //   negative cases: tampered signal, proof for another election, replayed nullifier, non-registrar set_root
 //
 // Identities are Stellar CLI aliases (keys stay in the CLI's local config and are never printed).
-// Env: DEMO_IDENTITY (default zk-throwaway-2), DEMO_ATTACKER (zk-throwaway-3), DEMO_REUSE=1 (skip the
-// fresh deploy and use caatinga.artifacts.json), STELLAR_RPC_URL.
+// Identities: each run creates fresh aliases (zk-demo-<time>-reg and -att) so a rerun never collides with a
+// leftover identity or a spent nullifier. Set DEMO_REUSE=1 to reuse the aliases named by DEMO_IDENTITY (default
+// zk-throwaway-2) and DEMO_ATTACKER (default zk-throwaway-3) AND the deployment in caatinga.artifacts.json. Use
+// that to resume after a failure that happened before the votes; once a run has voted, its nullifiers are spent.
+// Friendbot is retried with backoff and fails with a clear message. Env: STELLAR_RPC_URL.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { xdr } from "@stellar/stellar-sdk";
@@ -17,8 +20,10 @@ import { fr, proofArg } from "./vk.ts";
 
 const NET = "testnet";
 const RPC = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
-const REGISTRAR = process.env.DEMO_IDENTITY ?? "zk-throwaway-2";
-const ATTACKER = process.env.DEMO_ATTACKER ?? "zk-throwaway-3";
+const REUSE = process.env.DEMO_REUSE === "1";
+const RUN_ID = Date.now().toString(36);
+const REGISTRAR = REUSE ? (process.env.DEMO_IDENTITY ?? "zk-throwaway-2") : `zk-demo-${RUN_ID}-reg`;
+const ATTACKER = REUSE ? (process.env.DEMO_ATTACKER ?? "zk-throwaway-3") : `zk-demo-${RUN_ID}-att`;
 const CIRCUIT = "eligible_vote";
 const ART = `.artifacts/zk/${CIRCUIT}`;
 const INPUT = `circuits/${CIRCUIT}/input.json`;
@@ -41,13 +46,32 @@ const expect = (ok: boolean, what: string) => {
 };
 
 // ---- identities --------------------------------------------------------------------
+const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const FUND_ATTEMPTS = 5;
 function ensureIdentity(alias: string): string {
   let a = run("stellar", ["keys", "address", alias]);
   if (a.code !== 0) {
-    must(run("stellar", ["keys", "generate", alias, "--network", NET, "--fund"]), `create ${alias}`);
+    must(run("stellar", ["keys", "generate", alias, "--network", NET]), `create ${alias}`);
     a = must(run("stellar", ["keys", "address", alias]), `address of ${alias}`);
+    fundWithRetry(alias);
   }
   return a.out.trim();
+}
+// Friendbot is rate limited and sometimes down. Retry with exponential backoff (2s, 4s, 8s, 16s), then stop with a clear error.
+function fundWithRetry(alias: string) {
+  let last = "";
+  for (let attempt = 1; attempt <= FUND_ATTEMPTS; attempt++) {
+    const f = run("stellar", ["keys", "fund", alias, "--network", NET]);
+    if (f.code === 0) return;
+    last = f.err.split("\n").filter((l) => l && !/local config|migrate/.test(l)).join(" ").slice(0, 300);
+    if (attempt < FUND_ATTEMPTS) {
+      const wait = 2000 * 2 ** (attempt - 1);
+      say(`  friendbot failed for ${alias} (attempt ${attempt}/${FUND_ATTEMPTS}), retrying in ${wait / 1000}s`);
+      sleep(wait);
+    }
+  }
+  throw new Error(`friendbot could not fund ${alias} after ${FUND_ATTEMPTS} attempts (rate limit or testnet outage). Last error: ${last}\n` +
+    `Wait a few minutes and rerun, or fund the account yourself and rerun with DEMO_REUSE=1 DEMO_IDENTITY=${alias}. See README "If testnet was reset".`);
 }
 
 // ---- election error names, read from the contract source ----------------------------
@@ -75,7 +99,7 @@ say(`attacker identity  ${ATTACKER} ${attackerAddr}`);
 if (!existsSync(`${ART}/verification_key.json`)) must(run("npx", ["ctg", "zk", "build", CIRCUIT]), "ctg zk build");
 if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "duplicata-zk", networks: {} }));
 must(run("npx", ["ctg", "build"]), "ctg build");
-if (process.env.DEMO_REUSE !== "1") {
+if (!REUSE) {
   must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"]), "ctg deploy");
 }
 const deployed = JSON.parse(readFileSync("caatinga.artifacts.json", "utf8")).networks[NET].contracts;
@@ -101,6 +125,7 @@ const creds = [...syntheticRegistry(unsafeDeterministicRng(SYNTHETIC_SEED)), sec
 const tree = new MerkleTree(creds.map(leafOf));
 const rootHex = fr(tree.root.toString());
 say("\n[1] registrar posts the credential root");
+const rootsBefore = Number(invoke(ELECTION, REGISTRAR, "root_count", [], false).out);
 const setRoot = invoke(ELECTION, REGISTRAR, "set_root", ["--root", rootHex]);
 expect(setRoot.ok, `set_root accepted, tx ${link(setRoot.tx)}`);
 say(`  root ${rootHex}`);
@@ -167,7 +192,7 @@ const forgedCode = /Error\((Auth|Contract), [^)]*\)/.exec(forgedErr)?.[0];
 say(`  set_root by ${ATTACKER} (not the registrar): ${forgedCode ?? forgedErr.slice(0, 200)}`);
 expect(/Error\(Auth, InvalidAction\)/.test(forgedErr), "non-registrar set_root rejected with Error(Auth, InvalidAction)");
 const rootsAfter = invoke(ELECTION, REGISTRAR, "root_count", [], false).out;
-expect(rootsAfter === "1", `root_count still 1 (got ${rootsAfter})`);
+expect(Number(rootsAfter) === rootsBefore + 1, `root_count still ${rootsBefore + 1} (got ${rootsAfter})`);
 
 // ---- the valid votes, with cost measured by simulateTransaction over RPC before sending ----
 const tally = (c: number) => Number(invoke(ELECTION, REGISTRAR, "tally", ["--choice", String(c)], false).out);

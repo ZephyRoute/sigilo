@@ -48,7 +48,7 @@ Soundness of comparisons: `birth_days`, `expiry`, `min_birth_cutoff_days` and `t
 
 ## What is not proven
 
-- That the credential comes from a genuine passport. The registrar checks the document off-chain and is trusted for eligibility (not for anonymity).
+- That the credential reflects a genuine identity document. The registrar checks the document off-chain and is trusted for eligibility (not for anonymity).
 - That `root` is the current or a legitimate root. The election contract must check it against the registrar's published roots.
 - That `today_days` and `min_birth_cutoff_days` are correct. They are public inputs; the election contract must derive or check them from ledger time and the election parameters.
 - That `vote` is a valid option for a given election (the circuit only bounds it to 0..7; the contract checks the election's option count).

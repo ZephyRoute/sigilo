@@ -1,6 +1,6 @@
 # Deploying the verifier and the election with Caatinga
 
-The verifier is immutable (DEC-11): the verification key (VK) is a constructor argument, and the contract has no admin,
+The verifier is immutable: the verification key (VK) is a constructor argument, and the contract has no admin,
 no setter and no upgrade entrypoint. A different key means a new deployment.
 
 ## How `ctg deploy` passes the VK struct

@@ -365,3 +365,6 @@ fn be32_to_u64(v: &BytesN<32>) -> Option<u64> {
     lo.copy_from_slice(&a[24..]);
     Some(u64::from_be_bytes(lo))
 }
+
+#[cfg(test)]
+mod test;

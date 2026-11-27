@@ -1,7 +1,7 @@
 // End-to-end circuit tests. Needs the artifacts from `ctg zk build eligible_vote`
 // (.artifacts/zk/eligible_vote). Witness failures surface as snarkjs assertion errors.
-import { beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -54,11 +54,20 @@ const stmt: Statement = {
 const good = () => circuitInput(creds[0], tree, 0, stmt);
 const withSt = (i: number, over: Partial<Statement>) => circuitInput(creds[i], tree, i, { ...stmt, ...over });
 
-beforeAll(() => {
-  if (!existsSync(WASM) || !existsSync(ZKEY)) throw new Error("run `ctg zk build eligible_vote` and `ctg zk prove eligible_vote` first");
-});
+// Without the build output (or with output older than the circuit source) every test would fail with an opaque snarkjs
+// error. Skip the suite and say what to run instead.
+const newest = (...files: string[]) => Math.max(...files.map((f) => statSync(join(ROOT, f)).mtimeMs));
+const built = existsSync(WASM) && existsSync(ZKEY);
+const stale =
+  built && statSync(ZKEY).mtimeMs < newest("circuits/eligible_vote/main.circom", "circuits/lib/poseidon_bls12381.circom");
+if (!built || stale) {
+  console.warn(
+    `\n[circuit.test.ts] SKIPPED: ${built ? "the build output is older than the circuit source" : "no build output in .artifacts/zk/eligible_vote"}.\n` +
+      "  Run: ./scripts/enable-macos-arm64.sh (Apple silicon only), npx ctg zk build eligible_vote, npx ctg zk prove eligible_vote, then rerun.\n",
+  );
+}
 
-describe("eligible_vote v1", () => {
+describe.skipIf(!built || stale)("eligible_vote v1", () => {
   test("valid input proves and verifies, 7 public signals in interface order", () => {
     expect(proveVerify(good())).toBe(true);
     const pub = JSON.parse(readFileSync(join(dir, `pub${n - 1}.json`), "utf8")) as string[];

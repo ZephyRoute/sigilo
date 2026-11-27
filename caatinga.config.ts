@@ -1,5 +1,11 @@
 import { defineConfig } from "@caatinga/core";
+import { existsSync } from "node:fs";
 import { vkArg } from "./scripts/vk.ts";
+
+// `ctg zk build` loads this file before it has produced the verification key, so the key is read only when it exists.
+// A deploy without a build then fails loudly on the placeholder instead of publishing a wrong key.
+const VK_PATH = ".artifacts/zk/eligible_vote/verification_key.json";
+const vk = existsSync(VK_PATH) ? vkArg(VK_PATH) : "MISSING_VERIFICATION_KEY_run_ctg_zk_build_eligible_vote_first";
 
 const now = Math.floor(Date.now() / 1000);
 const todayDays = Math.floor(now / 86_400) + 25_567; // days since 1900-01-01
@@ -8,13 +14,13 @@ export default defineConfig({
   project: "duplicata-zk",
   defaultNetwork: "testnet",
   contracts: {
-    // Immutable verifier (DEC-11): the verification key is a constructor argument, there is no admin and no upgrade.
+    // Immutable verifier: the verification key is a constructor argument, there is no admin and no upgrade.
     // `ctg deploy` passes every deployArgs value as a string after `--`; the Stellar CLI parses a JSON object for the
     // `VerificationKey` struct, so the key is encoded by scripts/vk.ts from `ctg zk build` output (docs/deploy.md).
     verifier: {
       path: "./contracts/verifier",
       wasm: "./contracts/verifier/target/wasm32v1-none/release/verifier.wasm",
-      deployArgs: { vk: vkArg() },
+      deployArgs: { vk },
     },
     // One election pins one verifier and one registrar at construction. Window: opens now, closes after
     // ELECTION_HOURS (default 48). The deploying identity is the registrar unless REGISTRAR_ADDRESS is set.
