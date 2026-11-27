@@ -9,12 +9,36 @@ use soroban_sdk::{
     vec, Env, IntoVal,
 };
 
+const KEY_HASH: [u8; 32] = [0xab; 32];
+
 #[contract]
 struct AcceptVerifier;
 #[contractimpl]
 impl AcceptVerifier {
     pub fn verify_proof(_env: Env, _proof: Proof, _pub_signals: Vec<BytesN<32>>) -> bool {
         true
+    }
+    pub fn signal_count(_env: Env) -> u32 {
+        SIGNAL_COUNT
+    }
+    pub fn vk_hash(env: Env) -> BytesN<32> {
+        BytesN::from_array(&env, &KEY_HASH)
+    }
+}
+
+/// A verifier pinned to a key with a different number of public signals.
+#[contract]
+struct SixSignalVerifier;
+#[contractimpl]
+impl SixSignalVerifier {
+    pub fn verify_proof(_env: Env, _proof: Proof, _pub_signals: Vec<BytesN<32>>) -> bool {
+        true
+    }
+    pub fn signal_count(_env: Env) -> u32 {
+        SIGNAL_COUNT - 1
+    }
+    pub fn vk_hash(env: Env) -> BytesN<32> {
+        BytesN::from_array(&env, &KEY_HASH)
     }
 }
 
@@ -24,6 +48,12 @@ struct RejectVerifier;
 impl RejectVerifier {
     pub fn verify_proof(_env: Env, _proof: Proof, _pub_signals: Vec<BytesN<32>>) -> bool {
         false
+    }
+    pub fn signal_count(_env: Env) -> u32 {
+        SIGNAL_COUNT
+    }
+    pub fn vk_hash(env: Env) -> BytesN<32> {
+        BytesN::from_array(&env, &KEY_HASH)
     }
 }
 
@@ -54,6 +84,7 @@ impl World {
             (
                 registrar.clone(),
                 verifier,
+                BytesN::from_array(&env, &KEY_HASH),
                 ELECTION_ID,
                 OPENS,
                 CLOSES,
@@ -73,7 +104,10 @@ impl World {
         ElectionClient::new(&self.env, &self.election)
     }
 
+    /// Posts a root as the registrar one second before the window opens, then restores the ledger time.
     fn post_root(&self, root: &BytesN<32>) {
+        let restore = self.env.ledger().timestamp();
+        self.at(OPENS - 1);
         self.env.mock_auths(&[MockAuth {
             address: &self.registrar,
             invoke: &MockAuthInvoke {
@@ -84,6 +118,7 @@ impl World {
             },
         }]);
         self.client().set_root(root);
+        self.at(restore);
     }
 
     fn at(&self, timestamp: u64) {
@@ -223,6 +258,7 @@ fn set_root_needs_the_registrar_signature_and_a_canonical_root() {
     assert!(w.client().is_known_root(&root));
 
     // A value at or above the field order is refused even with the right signature.
+    w.at(OPENS - 1);
     let bad = BytesN::from_array(&w.env, &FR_MODULUS_BE);
     w.env.mock_auths(&[MockAuth {
         address: &w.registrar,
@@ -238,4 +274,91 @@ fn set_root_needs_the_registrar_signature_and_a_canonical_root() {
         Err(Ok(ElectionError::NonCanonicalRoot))
     );
     assert_eq!(w.client().root_count(), 1);
+}
+
+#[test]
+fn set_root_is_accepted_up_to_the_last_second_before_opens_at_and_frozen_from_opens_at() {
+    let w = World::new(true);
+    let first = root_of(&w.env, 5);
+    let late = root_of(&w.env, 6);
+    let auth = |root: &BytesN<32>| {
+        w.env.mock_auths(&[MockAuth {
+            address: &w.registrar,
+            invoke: &MockAuthInvoke {
+                contract: &w.election,
+                fn_name: "set_root",
+                args: (root.clone(),).into_val(&w.env),
+                sub_invokes: &[],
+            },
+        }]);
+    };
+    w.at(OPENS - 1);
+    auth(&first);
+    w.client().set_root(&first);
+    assert_eq!(w.client().root_count(), 1);
+
+    for t in [OPENS, OPENS + 1, CLOSES - 1, CLOSES, CLOSES + 1_000_000] {
+        w.at(t);
+        auth(&late);
+        assert_eq!(
+            w.client().try_set_root(&late),
+            Err(Ok(ElectionError::RootsFrozen)),
+            "t = {t}"
+        );
+    }
+    assert_eq!(w.client().root_count(), 1);
+    assert_eq!(w.client().current_root(), Some(first));
+    assert!(!w.client().is_known_root(&late));
+}
+
+/// Registers the election and returns the host error text of the failed constructor.
+fn constructor_error(
+    env: &Env,
+    verifier: &Address,
+    expected_hash: [u8; 32],
+) -> std::string::String {
+    let registrar = Address::generate(env);
+    let hash = BytesN::from_array(env, &expected_hash);
+    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
+        env.register(
+            Election,
+            (
+                registrar,
+                verifier.clone(),
+                hash,
+                ELECTION_ID,
+                OPENS,
+                CLOSES,
+                NATIONALITY,
+                CUTOFF,
+                2u32,
+            ),
+        )
+    }));
+    let payload = result.expect_err("the constructor must fail");
+    std::format!("{:?}", payload.downcast_ref::<std::string::String>())
+}
+
+#[test]
+fn constructor_requires_a_verifier_with_seven_signals() {
+    let env = Env::default();
+    let six = env.register(SixSignalVerifier, ());
+    let msg = constructor_error(&env, &six, KEY_HASH);
+    assert!(
+        msg.contains("Error(Contract, #17)"),
+        "expected VerifierSignalCountMismatch (17), got {msg}"
+    );
+    assert_eq!(ElectionError::VerifierSignalCountMismatch as u32, 17);
+}
+
+#[test]
+fn constructor_requires_the_expected_vk_hash() {
+    let env = Env::default();
+    let verifier = env.register(AcceptVerifier, ());
+    let msg = constructor_error(&env, &verifier, [0xcd; 32]);
+    assert!(
+        msg.contains("Error(Contract, #18)"),
+        "expected VerifierKeyMismatch (18), got {msg}"
+    );
+    assert_eq!(ElectionError::VerifierKeyMismatch as u32, 18);
 }

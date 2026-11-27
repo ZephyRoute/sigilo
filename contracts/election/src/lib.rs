@@ -20,6 +20,11 @@
 //! | 6   | today_days              | ledger time, within one day             |
 //!
 //! Dates are days since 1900-01-01, the unit used by the circuit.
+//!
+//! Root governance: the registrar posts roots with `set_root` only before `opens_at`; the
+//! root set is fixed once voting opens. Roots can never be removed or revoked. The
+//! `election_id` is a stored parameter, not derived from the contract address: another
+//! deployment configured with the same id, root and verifier key accepts the same proof.
 #![no_std]
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
@@ -78,6 +83,12 @@ pub enum ElectionError {
     InvalidProof = 15,
     /// The verifier call failed (malformed point, wrong signal count, ...).
     VerifierFailed = 16,
+    /// Constructor: the verifier does not expect exactly `SIGNAL_COUNT` public signals.
+    VerifierSignalCountMismatch = 17,
+    /// Constructor: the verifier's `vk_hash()` differs from the expected key hash.
+    VerifierKeyMismatch = 18,
+    /// `set_root` at or after `opens_at`: roots must be posted before voting opens.
+    RootsFrozen = 19,
 }
 
 #[derive(Clone)]
@@ -92,6 +103,8 @@ pub struct Proof {
 #[contractclient(name = "VerifierClient")]
 pub trait VerifierInterface {
     fn verify_proof(env: Env, proof: Proof, pub_signals: Vec<BytesN<32>>) -> bool;
+    fn signal_count(env: Env) -> u32;
+    fn vk_hash(env: Env) -> BytesN<32>;
 }
 
 /// Emitted by `set_root`.
@@ -146,11 +159,16 @@ pub struct Election;
 impl Election {
     /// `closes_at` and `opens_at` are ledger timestamps in seconds. The window is
     /// `[opens_at, closes_at)`. Parameters and the verifier address are immutable.
+    ///
+    /// The verifier is checked once, here: it must expect `SIGNAL_COUNT` public signals
+    /// and its `vk_hash()` must equal `expected_vk_hash`, so an election cannot be
+    /// deployed against a verifier pinned to a different circuit or key.
     #[allow(clippy::too_many_arguments)]
     pub fn __constructor(
         env: Env,
         registrar: Address,
         verifier: Address,
+        expected_vk_hash: BytesN<32>,
         election_id: u64,
         opens_at: u64,
         closes_at: u64,
@@ -163,6 +181,13 @@ impl Election {
         }
         if choices < 2 {
             return Err(ElectionError::InvalidChoices);
+        }
+        let pinned = VerifierClient::new(&env, &verifier);
+        if pinned.signal_count() != SIGNAL_COUNT {
+            return Err(ElectionError::VerifierSignalCountMismatch);
+        }
+        if pinned.vk_hash() != expected_vk_hash {
+            return Err(ElectionError::VerifierKeyMismatch);
         }
         env.storage().instance().set(
             &DataKey::Params,
@@ -216,11 +241,16 @@ impl Election {
             .unwrap_or(0)
     }
 
-    /// Registrar only. Makes `root` the current root and appends it to the history;
-    /// proofs against any root in the history stay valid.
+    /// Registrar only, and only before voting opens (`ledger time < opens_at`). Makes
+    /// `root` the current root and appends it to the history; proofs against any root in
+    /// the history stay valid. There is no way to remove or revoke a root: a registrar
+    /// that posted a wrong root must deploy a new election.
     pub fn set_root(env: Env, root: BytesN<32>) -> Result<(), ElectionError> {
         let params = Self::load_params(&env);
         params.registrar.require_auth();
+        if env.ledger().timestamp() >= params.opens_at {
+            return Err(ElectionError::RootsFrozen);
+        }
         if !is_canonical(&root) {
             return Err(ElectionError::NonCanonicalRoot);
         }
