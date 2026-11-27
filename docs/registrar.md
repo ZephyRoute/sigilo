@@ -36,7 +36,7 @@ sequenceDiagram
     R->>R: leaf = Poseidon4(c, birth, nationality, expiry), append to tree
     R->>S: append {doc key, c, leaf}
     R-->>V: leaf index, siblings, root
-    R->>E: set_root(root)  (operator step)
+    R->>E: set_root(root)  (operator step, only before opens_at)
     V->>E: proof(secret, path) + vote
 ```
 

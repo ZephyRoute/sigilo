@@ -23,6 +23,9 @@ export const ELECTION_ERRORS: Record<number, ErrorInfo> = {
   14: { name: "NullifierUsed", plain: "This nullifier already voted in this election." },
   15: { name: "InvalidProof", plain: "The Groth16 proof does not verify against the public signals." },
   16: { name: "VerifierFailed", plain: "The verifier contract could not process the proof encoding." },
+  17: { name: "VerifierSignalCountMismatch", plain: "The election was deployed against a verifier that does not expect 7 public signals." },
+  18: { name: "VerifierKeyMismatch", plain: "The election was deployed against a verifier whose key hash is not the expected one." },
+  19: { name: "RootsFrozen", plain: "Roots can only be posted before voting opens." },
 };
 
 export type ParsedChainError =

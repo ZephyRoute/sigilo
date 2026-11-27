@@ -10,7 +10,8 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
 | `verifier` | A proof verifies only against the verification key written by the constructor. No entrypoint accepts a key, there is no setter, no admin and no upgrade. | `contracts/verifier/src/lib.rs`, tests `wrong_vk_proof_is_rejected_by_the_pinned_verifier`, `the_pinned_key_is_identifiable_on_chain` |
 | `verifier` | Every public signal is a canonical scalar (< r) before conversion to `Fr`. | `is_canonical_fr`, test `rejects_a_non_canonical_alias_of_a_valid_signal` |
 | `election` | Each nullifier counts at most once; a vote is recorded only after window, signal, root, parameter, date and proof checks pass; a `false` from the verifier is the error `InvalidProof`. | `cast_vote`, attack matrix in `tests/attack-matrix` |
-| `election` | Only the registrar can change the root set (`require_auth`). | test `set_root_requires_the_registrar` |
+| `election` | Only the registrar can change the root set (`require_auth`), and only before `opens_at`: `set_root` at or after `opens_at` fails with `RootsFrozen` (19). | tests `set_root_requires_the_registrar`, `roots_are_frozen_once_voting_opens` |
+| `election` | The constructor refuses a verifier that does not expect exactly 7 signals (`VerifierSignalCountMismatch`, 17) or whose `vk_hash()` differs from the `expected_vk_hash` argument (`VerifierKeyMismatch`, 18). | tests `election_refuses_a_verifier_with_the_wrong_key`, `election_refuses_a_verifier_with_the_wrong_signal_count` |
 
 ## Trusted
 
@@ -51,6 +52,8 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
 | Proof from an attacker's own setup | `InvalidProof` (pinned key). The unmodified Caatinga template accepts it; kept as the test-only negative control `tests/template-verifier` |
 | Vote outside the window | `VotingNotOpen` / `VotingClosed` |
 | Non-registrar `set_root` | host auth failure, state unchanged |
+| `set_root` after voting opened (registrar or a stolen registrar key) | `RootsFrozen`, state unchanged |
+| Election deployed against a verifier with another key or signal count | constructor fails with `VerifierKeyMismatch` or `VerifierSignalCountMismatch` |
 | Garbled proof | `InvalidProof` (valid points) or `VerifierFailed` (invalid encoding) |
 
 State is never written on a failed vote: the nullifier and tally writes come after the verifier call.
@@ -60,16 +63,22 @@ State is never written on a failed vote: the nullifier and tally writes come aft
 - **No upgrade path.** A circuit or key change means a new verifier and a new election deployment. This removes
   the admin-swaps-the-key risk (the template's `upgrade` could replace the WASM and with it the key) at the cost
   of redeployment.
-- **Registrar key compromise** lets an attacker post a root of their own and vote without being eligible. There
-  is no root revocation and no delay between `set_root` and use. Root history only grows (no pruning).
+- **Registrar key compromise** before `opens_at` lets an attacker post a root of their own and vote without being
+  eligible. After `opens_at` the root set is frozen, so a later compromise cannot add roots. There is no root
+  revocation or removal at all: a wrong root posted earlier stays valid, and the remedy is a new election. Root
+  history only grows (no pruning).
 - **One person, several leaves.** The nullifier is `Poseidon2(secret, election_id)`, so it stops double voting per
   secret, not per person. Anyone who holds several leaves with several secrets can vote several times unless the
   registrar refuses to issue more than one leaf per source document.
 - **Registrar sees the commitment.** The registrar learns `c = H(secret)` together with the full attribute tuple. If a
   voter picks a low-entropy secret, the registrar can enumerate secrets, recompute nullifiers for a given election and
   link votes to people. Secrets must be generated with full entropy on the voter's side.
-- **Root control.** `set_root` can be called at any time by the single registrar key, there is no delay and no
-  revocation, and every previously posted root stays valid.
+- **Root control.** `set_root` is callable only by the single registrar key and only before `opens_at`. Roots cannot
+  be removed or revoked, and every posted root stays valid for the whole election. The registrar can still post
+  several roots before the window opens, so the final eligible set is whatever the union of them admits.
+- **Expected key hash is supplied by the deployer.** The constructor proves the verifier matches the hash the deployer
+  passes, not that the hash is the one of the audited circuit. The deployment script compares it with the hash computed
+  from `verification_key.json` (`docs/deploy.md`); the hash is per trusted setup and changes when the dev ceremony reruns.
 - **`election_id` is not bound to the contract address.** The proof binds the numeric id, not the deployment. A second
   election deployment that uses the same id, the same verifier key and the same root history would accept a proof made
   for the first one (nullifiers are tracked per deployment).
@@ -78,7 +87,7 @@ State is never written on a failed vote: the nullifier and tally writes come aft
 - **Date granularity.** `today_days` is a voter-chosen value inside a three-day band around the ledger day; the
   circuit's expiry predicate is evaluated against it, so expiry is accurate to about one day.
 - **Resource limits.** Measured on testnet (`docs/costs.md`): one `cast_vote` simulates at about 70.2M CPU
-  instructions (17.6% of the 400M per-transaction limit) with 236 write bytes, and costs 0.034 XLM in steady state. The
+  instructions (17.6% of the 400M per-transaction limit) with 236 write bytes, and costs 0.035 XLM in steady state. The
   first vote after a deploy also pays rent to extend the instance TTLs of the election and the verifier, which was
   0.24 XLM in one run and 7.65 XLM in another the same day, so budget for a range. No mainnet transaction was run.
 - **Anonymity set.** A vote is anonymous only among the leaves of the posted root that satisfy the election predicates.

@@ -7,11 +7,11 @@ signals, election contract calling the immutable verifier. Method: build the tra
 
 | Vote | Simulated instructions | Write bytes | Footprint (read-only / read-write) | Simulated min resource fee | Fee charged on chain |
 |---|---:|---:|---|---:|---:|
-| Voter 1, first vote after deploy | 70,206,714 (17.6% of 400M) | 236 | 5 / 2 | 2,776,302 stroops | 2,413,658 stroops (0.2414 XLM) |
-| Voter 2, steady state | 70,205,419 (17.6% of 400M) | 236 | 5 / 2 | 396,039 stroops | 343,859 stroops (0.0344 XLM) |
+| Voter 1, first vote after deploy | 70,222,634 (17.6% of 400M) | 236 | 5 / 2 | 2,800,413 stroops | 2,434,625 stroops (0.2435 XLM) |
+| Voter 2, steady state | 70,221,235 (17.6% of 400M) | 236 | 5 / 2 | 399,209 stroops | 346,616 stroops (0.0347 XLM) |
 
-Fee composition of the charged fee: non-refundable resource fee 27,477 stroops (instructions, bytes, events); the rest is
-refundable and almost all rent (`rentFeeCharged` 2,385,631 for voter 1 and 315,833 for voter 2). The first vote pays more
+Fee composition of the charged fee: non-refundable resource fee 27,481 stroops (instructions, bytes, events); the rest is
+refundable and almost all rent (`rentFeeCharged` 2,406,594 for voter 1 and 318,585 for voter 2). The first vote pays more
 because `cast_vote` extends the TTL of the election instance and of the verifier instance (3.7 KB with the key) to 60 days
 once their TTL drops under 30 days; after that only the new nullifier and tally entries pay rent. A previous run the same
 day charged 76,524,515 stroops (7.65 XLM) for the first vote, of which rent was 76,496,488, so the first-vote rent moves with

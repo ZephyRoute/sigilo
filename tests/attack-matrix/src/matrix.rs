@@ -51,12 +51,25 @@ fn el_proof(env: &Env, json: &str) -> ElProof {
     }
 }
 
+/// Election pinned to `verifier` and to the `vk_hash()` that verifier reports.
 fn deploy_election(env: &Env, registrar: &Address, verifier: &Address, id: u64) -> Address {
+    let hash = Groth16VerifierClient::new(env, verifier).vk_hash();
+    deploy_election_expecting(env, registrar, verifier, hash, id)
+}
+
+fn deploy_election_expecting(
+    env: &Env,
+    registrar: &Address,
+    verifier: &Address,
+    expected_vk_hash: BytesN<32>,
+    id: u64,
+) -> Address {
     env.register(
         Election {},
         (
             registrar.clone(),
             verifier.clone(),
+            expected_vk_hash,
             id,
             OPENS,
             CLOSES,
@@ -81,14 +94,24 @@ fn world_with_vk(vk_json: &str) -> World {
     }
 }
 
-/// World with the real key and the fixture root registered.
+/// Roots are accepted only before `opens_at`; voting happens at `NOON`, inside the window.
+fn pre_open(env: &Env) {
+    env.ledger().set_timestamp(OPENS - 1);
+}
+fn during_voting(env: &Env) {
+    env.ledger().set_timestamp(NOON);
+}
+
+/// World with the real key and the fixture root registered before the window opened.
 fn world() -> World {
     let w = world_with_vk(VK);
     w.env.mock_all_auths();
+    pre_open(&w.env);
     w.client().set_root(&BytesN::from_array(
         &w.env,
         &fx::signals(&fx::json(PUBLIC1))[0],
     ));
+    during_voting(&w.env);
     w
 }
 
@@ -152,7 +175,9 @@ fn set_root_and_vote_emit_events() {
     let w = world_with_vk(VK);
     w.env.mock_all_auths();
     let s = s1();
+    pre_open(&w.env);
     w.client().set_root(&BytesN::from_array(&w.env, &s[0]));
+    during_voting(&w.env);
     let ev = w.env.events().all().filter_by_contract(&w.election);
     assert_eq!(ev.events().len(), 1);
     assert!(std::format!("{:?}", ev.events()[0]).contains("root_set"));
@@ -168,7 +193,9 @@ fn root_history_keeps_old_roots_valid() {
     let w = world();
     let c = w.client();
     let newer = BytesN::from_array(&w.env, &be(99));
+    pre_open(&w.env);
     c.set_root(&newer);
+    during_voting(&w.env);
     assert_eq!(c.root_count(), 2);
     assert_eq!(c.current_root(), Some(newer));
     // The proof was made against the first root, which is still known.
@@ -211,7 +238,9 @@ fn tampered_signals_fail_the_proof_and_record_nothing() {
     let c = w.client();
     // Register the tampered root so the election-level checks pass and the
     // proof itself is what rejects it.
+    pre_open(&w.env);
     c.set_root(&BytesN::from_array(&w.env, &be(5)));
+    during_voting(&w.env);
     let base = s1();
     let cases: [(usize, [u8; 32]); 4] = [
         (0, be(5)),              // root
@@ -264,7 +293,9 @@ fn a_proof_for_one_election_does_not_replay_in_another() {
     let w = world();
     let other = deploy_election(&w.env, &w.registrar, &w.verifier, 8);
     let oc = ElectionClient::new(&w.env, &other);
+    pre_open(&w.env);
     oc.set_root(&BytesN::from_array(&w.env, &s1()[0]));
+    during_voting(&w.env);
     let mut s = s1();
     s[2] = be(8); // pass the id check of election 8; the proof was made for 7
     assert_eq!(
@@ -453,7 +484,8 @@ fn set_root_requires_the_registrar() {
         "auth failure is a host error, not a contract error"
     );
     assert_eq!(w.client().root_count(), 0);
-    // The registrar can.
+    // The registrar can, before the window opens.
+    pre_open(&w.env);
     w.env.mock_auths(&[MockAuth {
         address: &w.registrar,
         invoke: &MockAuthInvoke {
@@ -471,6 +503,7 @@ fn set_root_requires_the_registrar() {
 fn set_root_rejects_a_non_canonical_root() {
     let w = world_with_vk(VK);
     w.env.mock_all_auths();
+    pre_open(&w.env);
     assert_eq!(
         w.client()
             .try_set_root(&BytesN::from_array(&w.env, &fx::FR_R_BE)),
@@ -504,6 +537,7 @@ fn the_date_signal_follows_ledger_time() {
         (
             w.registrar.clone(),
             w.verifier.clone(),
+            Groth16VerifierClient::new(env, &w.verifier).vk_hash(),
             ELECTION_ID,
             OPENS,
             late + 10,
@@ -513,6 +547,7 @@ fn the_date_signal_follows_ledger_time() {
         ),
     );
     let lc = ElectionClient::new(env, &long);
+    pre_open(env);
     lc.set_root(&BytesN::from_array(env, &s[0]));
     env.ledger().set_timestamp(late);
     assert_eq!(
@@ -530,13 +565,117 @@ fn the_date_signal_follows_ledger_time() {
 fn constructor_rejects_bad_parameters() {
     let env = Env::default();
     let a = Address::generate(&env);
+    let hash = BytesN::from_array(&env, &[0u8; 32]);
     for (o, c, ch) in [(10u64, 10u64, 2u32), (11, 10, 2), (10, 20, 1)] {
         let r = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
             env.register(
                 Election {},
-                (a.clone(), a.clone(), 1u64, o, c, 76u32, 1u32, ch),
+                (
+                    a.clone(),
+                    a.clone(),
+                    hash.clone(),
+                    1u64,
+                    o,
+                    c,
+                    76u32,
+                    1u32,
+                    ch,
+                ),
             )
         }));
         assert!(r.is_err(), "({o},{c},{ch})");
     }
+}
+
+// ---- constructor pins the verifier --------------------------------------------
+
+/// Deploys an election and returns the host error text of the failed constructor.
+fn deploy_failure(
+    env: &Env,
+    registrar: &Address,
+    verifier: &Address,
+    expected_vk_hash: BytesN<32>,
+) -> std::string::String {
+    let r = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
+        deploy_election_expecting(env, registrar, verifier, expected_vk_hash, ELECTION_ID)
+    }));
+    let payload = r.expect_err("the constructor must fail");
+    std::format!("{:?}", payload.downcast_ref::<std::string::String>())
+}
+
+#[test]
+fn election_deploys_against_the_verifier_whose_hash_it_expects() {
+    let w = world_with_vk(VK);
+    let expected = Groth16VerifierClient::new(&w.env, &w.verifier).vk_hash();
+    let id = deploy_election_expecting(&w.env, &w.registrar, &w.verifier, expected, 9);
+    assert_eq!(ElectionClient::new(&w.env, &id).params().election_id, 9);
+}
+
+#[test]
+fn election_refuses_a_verifier_with_the_wrong_key() {
+    let w = world_with_vk(VK);
+    let real_hash = Groth16VerifierClient::new(&w.env, &w.verifier).vk_hash();
+    // Same shape (7 signals), different key: another setup of the same circuit, or an attacker's.
+    let attacker = w
+        .env
+        .register(Groth16Verifier {}, (vk_struct(&w.env, ATTACKER_VK),));
+    let msg = deploy_failure(&w.env, &w.registrar, &attacker, real_hash);
+    assert!(
+        msg.contains("Error(Contract, #18)"),
+        "expected VerifierKeyMismatch (18), got {msg}"
+    );
+    assert_eq!(ElectionError::VerifierKeyMismatch as u32, 18);
+}
+
+#[test]
+fn election_refuses_a_verifier_with_the_wrong_signal_count() {
+    let w = world_with_vk(VK);
+    let hash = Groth16VerifierClient::new(&w.env, &w.verifier).vk_hash();
+    for ic_len in [7usize, 9] {
+        // ic has n + 1 entries: 7 entries is 6 signals, 9 entries is 8 signals.
+        let mut vk = vk_struct(&w.env, VK);
+        let first = vk.ic.get(0).unwrap();
+        while (vk.ic.len() as usize) < ic_len {
+            vk.ic.push_back(first.clone());
+        }
+        while (vk.ic.len() as usize) > ic_len {
+            vk.ic.pop_back();
+        }
+        let verifier = w.env.register(Groth16Verifier {}, (vk,));
+        assert_eq!(
+            Groth16VerifierClient::new(&w.env, &verifier).signal_count() as usize,
+            ic_len - 1
+        );
+        let msg = deploy_failure(&w.env, &w.registrar, &verifier, hash.clone());
+        assert!(
+            msg.contains("Error(Contract, #17)"),
+            "ic_len {ic_len}: expected VerifierSignalCountMismatch (17), got {msg}"
+        );
+    }
+    assert_eq!(ElectionError::VerifierSignalCountMismatch as u32, 17);
+}
+
+// ---- root governance ----------------------------------------------------------
+
+#[test]
+fn roots_are_frozen_once_voting_opens() {
+    let w = world();
+    let late = BytesN::from_array(&w.env, &be(1234));
+    for t in [OPENS, NOON, CLOSES - 1, CLOSES, CLOSES + 86_400] {
+        w.env.ledger().set_timestamp(t);
+        assert_eq!(
+            w.client().try_set_root(&late),
+            Err(Ok(ElectionError::RootsFrozen)),
+            "t = {t}"
+        );
+    }
+    assert_eq!(w.client().root_count(), 1);
+    assert!(!w.client().is_known_root(&late));
+    // The last second before the window is still open for roots.
+    pre_open(&w.env);
+    w.client().set_root(&late);
+    assert_eq!(w.client().root_count(), 2);
+    // Voting with the first root is unaffected.
+    during_voting(&w.env);
+    assert_eq!(w.vote(PROOF1, &s1()), Ok(()));
 }

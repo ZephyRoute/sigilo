@@ -139,3 +139,14 @@ fn vk_hash_is_stable_and_depends_on_the_key() {
         a.vk_hash()
     );
 }
+
+/// Known vector shared with `tests/web/vk.test.ts`: the SHA-256 that `scripts/vk.ts` computes from
+/// the snarkjs JSON of the fixture key must equal what the contract reports for the same key.
+#[test]
+fn vk_hash_matches_the_known_vector_computed_off_chain() {
+    let env = Env::default();
+    let expected = "768fd658c66a7d7dedbeec9ee92e2661efaffc43cab387fedd18b2dabc69ec62";
+    let got = deploy(&env).vk_hash().to_array();
+    let hex: std::string::String = got.iter().map(|b| std::format!("{b:02x}")).collect();
+    assert_eq!(hex, expected);
+}

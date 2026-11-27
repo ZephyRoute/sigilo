@@ -1,8 +1,11 @@
 // End-to-end flow on Stellar TESTNET with a friendbot-funded throwaway identity: `bun run demo:testnet`.
 //
-//   registrar builds a credential tree and posts the root (set_root)
+//   registrar builds a credential tree and posts the root (set_root) BEFORE the voting window opens
+//   the demo then waits for the window (opens DEMO_OPENS_IN seconds after the deploy config loads, default 90)
 //   voter proves with `ctg zk prove`, cast_vote is accepted and the tally increments
-//   negative cases: tampered signal, proof for another election, replayed nullifier, non-registrar set_root
+//   negative cases: tampered signal, proof for another election, replayed nullifier, non-registrar set_root,
+//   set_root by the registrar after the window opened (RootsFrozen)
+//   the verifier's on-chain vk_hash() is asserted equal to the hash computed from verification_key.json
 //
 // Identities are Stellar CLI aliases (keys stay in the CLI's local config and are never printed).
 // Identities: each run creates fresh aliases (zk-demo-<time>-reg and -att) so a rerun never collides with a
@@ -16,11 +19,12 @@ import { xdr } from "@stellar/stellar-sdk";
 import { MerkleTree } from "../registrar/merkle.ts";
 import { circuitInput, daysSince1900, leafOf, syntheticRegistry, type Credential } from "../registrar/credential.ts";
 import { SYNTHETIC_SEED, unsafeDeterministicRng } from "../registrar/keygen.ts";
-import { fr, proofArg } from "./vk.ts";
+import { fr, proofArg, vkHash } from "./vk.ts";
 
 const NET = "testnet";
 const RPC = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
 const REUSE = process.env.DEMO_REUSE === "1";
+const OPENS_IN = Number(process.env.DEMO_OPENS_IN ?? 90);
 const RUN_ID = Date.now().toString(36);
 const REGISTRAR = REUSE ? (process.env.DEMO_IDENTITY ?? "zk-throwaway-2") : `zk-demo-${RUN_ID}-reg`;
 const ATTACKER = REUSE ? (process.env.DEMO_ATTACKER ?? "zk-throwaway-3") : `zk-demo-${RUN_ID}-att`;
@@ -100,7 +104,8 @@ if (!existsSync(`${ART}/verification_key.json`)) must(run("npx", ["ctg", "zk", "
 if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "duplicata-zk", networks: {} }));
 must(run("npx", ["ctg", "build"]), "ctg build");
 if (!REUSE) {
-  must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"]), "ctg deploy");
+  // The election window opens shortly after the deploy so the root can still be posted first (roots freeze at opens_at).
+  must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"], { ELECTION_OPENS_IN_SECONDS: String(OPENS_IN) }), "ctg deploy");
 }
 const deployed = JSON.parse(readFileSync("caatinga.artifacts.json", "utf8")).networks[NET].contracts;
 const VERIFIER: string = deployed.verifier.contractId;
@@ -113,10 +118,15 @@ say(`${EXPLORER}/contract/${ELECTION}`);
 const params = JSON.parse(must(run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", REGISTRAR, "--network", NET, "--send=no", "--", "params"]), "params").out);
 const electionId = BigInt(params.election_id);
 say(`params: election_id=${params.election_id} registrar=${params.registrar} choices=${params.choices} nationality=${params.required_nationality} cutoff_days=${params.min_birth_cutoff_days}`);
-const vkHash = invoke(VERIFIER, REGISTRAR, "vk_hash", [], false).out.replace(/"/g, "");
-say(`verifier vk_hash ${vkHash}`);
-const pinned = JSON.parse(readFileSync(`${ART}/prove.json`, "utf8")).vkHash;
-say(`ctg prove.json vkHash ${pinned} (different hash function, same key; the on-chain hash is the Soroban layout hash)`);
+const vkHashOnChain = invoke(VERIFIER, REGISTRAR, "vk_hash", [], false).out.replace(/"/g, "");
+// scripts/vk.ts computes the same Soroban-layout SHA-256 from verification_key.json that the verifier's vk_hash() returns.
+const expectedVkHash = vkHash(`${ART}/verification_key.json`);
+say(`expected vk hash (scripts/vk.ts, from ${ART}/verification_key.json) ${expectedVkHash}`);
+say(`on-chain vk hash (verifier vk_hash())                                ${vkHashOnChain}`);
+if (vkHashOnChain !== expectedVkHash) {
+  throw new Error(`VK MISMATCH: the verifier at ${VERIFIER} pins a key whose hash is ${vkHashOnChain}, but ${ART}/verification_key.json hashes to ${expectedVkHash}`);
+}
+say("  PASS  on-chain vk_hash() equals the SHA-256 computed from verification_key.json");
 
 // ---- registrar: build the tree and post the root -----------------------------------
 // Credential 0 is the main voter; credential 4 is a second eligible holder (synthetic, used for the steady-state cost).
@@ -161,6 +171,23 @@ try {
 }
 say(`  proof for election ${electionId}, ${good.sigs.length} public signals`);
 
+
+// ---- wait for the voting window. The root is already posted: roots freeze at opens_at. ----
+// The probe is a cast_vote simulation with no signals: VotingNotOpen (#4) until the ledger time reaches opens_at,
+// then BadSignalCount (#6). This reads chain time, not the local clock.
+{
+  const opensAt = Number(params.opens_at);
+  const started = Date.now();
+  say(`\nwaiting for the window: opens_at ${opensAt} (${new Date(opensAt * 1000).toISOString()})`);
+  for (;;) {
+    const probe = invoke(ELECTION, REGISTRAR, "cast_vote", ["--proof", good.proof, "--public_signals", "[]"], false);
+    if (!/Contract, #4\)/.test(probe.error ?? "")) break;
+    if (Date.now() - started > 300_000) throw new Error("the voting window did not open within 5 minutes");
+    sleep(2000);
+  }
+  say(`  window open after ${Math.round((Date.now() - started) / 1000)}s of waiting`);
+}
+
 // ---- negative cases (nothing has been voted yet, so the nullifier check does not mask the proof check) ----
 say("\n[3] negative cases");
 const vote = (who: string, proof: string, sigs: string[], send = true) => invoke(ELECTION, who, "cast_vote", ["--proof", proof, "--public_signals", sigsArg(sigs)], send);
@@ -193,6 +220,12 @@ say(`  set_root by ${ATTACKER} (not the registrar): ${forgedCode ?? forgedErr.sl
 expect(/Error\(Auth, InvalidAction\)/.test(forgedErr), "non-registrar set_root rejected with Error(Auth, InvalidAction)");
 const rootsAfter = invoke(ELECTION, REGISTRAR, "root_count", [], false).out;
 expect(Number(rootsAfter) === rootsBefore + 1, `root_count still ${rootsBefore + 1} (got ${rootsAfter})`);
+
+// The registrar itself cannot add a root once voting has opened.
+const frozen = invoke(ELECTION, REGISTRAR, "set_root", ["--root", fr("999")], false);
+say(`  set_root by the registrar after opens_at: ${frozen.error}`);
+expect(!frozen.ok && /Contract, #19/.test(frozen.error ?? ""), "registrar set_root after the window opened rejected with RootsFrozen (#19)");
+expect(Number(invoke(ELECTION, REGISTRAR, "root_count", [], false).out) === rootsBefore + 1, `root_count still ${rootsBefore + 1} after the late set_root`);
 
 // ---- the valid votes, with cost measured by simulateTransaction over RPC before sending ----
 const tally = (c: number) => Number(invoke(ELECTION, REGISTRAR, "tally", ["--choice", String(c)], false).out);
