@@ -37,6 +37,11 @@ Holders 0 and 4 meet the demo election's rules. The demo run already spent their
 
 ## Anonymous submission
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/proof-and-vote-dark.svg">
+  <img alt="Proof and vote sequence: the voter browser builds a Groth16 proof, funds a one-time account through friendbot and calls cast_vote; the election checks the signals, calls the verifier, stores the nullifier, updates the tally and emits vote_cast, and a second vote with the same nullifier is rejected with NullifierUsed." src="diagrams/proof-and-vote.svg">
+</picture>
+
 By default the vote is sent from a throwaway Stellar account, so the voter's own wallet never appears in the transaction.
 For each vote the browser (`src/lib/anon.ts`):
 

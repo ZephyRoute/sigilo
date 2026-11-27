@@ -20,6 +20,11 @@ Exactly 7, in this order (the interface shared with the contracts):
 `root` and `nullifier` are public inputs (not outputs) constrained to equal the computed values. Circom lists outputs before inputs, so declaring them as inputs in this order is what puts `root` at index 0 and `nullifier` at index 1. The order is asserted in `registrar/circuit.test.ts` against `public.json`. Field elements are 32-byte big-endian on the wire.
 Dates are days since 1900-01-01.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/public-signals-dark.svg">
+  <img alt="The seven public signals in order, with the party that originates each one (registrar, voter, election parameters or ledger) and the check cast_vote applies to it." src="diagrams/public-signals.svg">
+</picture>
+
 ## Private inputs
 
 `secret`, `birth_days`, `nationality` (ISO 3166-1 numeric), `expiry`, `path_siblings[10]`, `path_index[10]`.
