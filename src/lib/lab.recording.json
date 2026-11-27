@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-27T19:28:29.322Z",
+  "network": "Stellar testnet",
+  "election": "CA3HZD3XWBRR4OODY333V36MT57SQGZ4Q5JZOWEJOYFU4IJCLNJNT6U2",
+  "verifier": "CAF6ZPASFWB4AMYA6HICWZURBGZSOZ2VIXI5RU5JUPVNBEGQIYGAXVYT",
+  "electionId": "21",
+  "startLedger": 5956812,
+  "rows": [
+    {
+      "id": "valid-control",
+      "expected": {
+        "exact": "simulation succeeded",
+        "name": "Accepted"
+      },
+      "actual": {
+        "accepted": true,
+        "exact": "simulation succeeded",
+        "name": "Accepted"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:26.705Z",
+      "evidence": [
+        "Tally before 0, 1, after 0, 1.",
+        "nullifier_used for this credential after the simulation: false."
+      ]
+    },
+    {
+      "id": "tamper-nullifier",
+      "expected": {
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof",
+        "raw": "HostError: Error(Contract, #15)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:26.814Z"
+    },
+    {
+      "id": "wrong-vote",
+      "expected": {
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof",
+        "raw": "HostError: Error(Contract, #15)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:26.925Z"
+    },
+    {
+      "id": "other-statement",
+      "expected": {
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof",
+        "raw": "HostError: Error(Contract, #15)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.308Z"
+    },
+    {
+      "id": "garbled-proof",
+      "expected": {
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #15)",
+        "name": "InvalidProof",
+        "raw": "HostError: Error(Contract, #15)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.425Z"
+    },
+    {
+      "id": "non-canonical",
+      "expected": {
+        "exact": "Error(Contract, #7)",
+        "name": "NonCanonicalSignal"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #7)",
+        "name": "NonCanonicalSignal",
+        "raw": "HostError: Error(Contract, #7)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.519Z"
+    },
+    {
+      "id": "unknown-root",
+      "expected": {
+        "exact": "Error(Contract, #8)",
+        "name": "UnknownRoot"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #8)",
+        "name": "UnknownRoot",
+        "raw": "HostError: Error(Contract, #8)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.702Z"
+    },
+    {
+      "id": "wrong-election",
+      "expected": {
+        "exact": "Error(Contract, #9)",
+        "name": "ElectionIdMismatch"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #9)",
+        "name": "ElectionIdMismatch",
+        "raw": "HostError: Error(Contract, #9)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.798Z"
+    },
+    {
+      "id": "wrong-cutoff",
+      "expected": {
+        "exact": "Error(Contract, #10)",
+        "name": "CutoffMismatch"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #10)",
+        "name": "CutoffMismatch",
+        "raw": "HostError: Error(Contract, #10)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.896Z"
+    },
+    {
+      "id": "wrong-nationality",
+      "expected": {
+        "exact": "Error(Contract, #11)",
+        "name": "NationalityMismatch"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #11)",
+        "name": "NationalityMismatch",
+        "raw": "HostError: Error(Contract, #11)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:28.997Z"
+    },
+    {
+      "id": "stale-date",
+      "expected": {
+        "exact": "Error(Contract, #13)",
+        "name": "TodayMismatch"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #13)",
+        "name": "TodayMismatch",
+        "raw": "HostError: Error(Contract, #13)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:29.099Z"
+    },
+    {
+      "id": "replay",
+      "expected": {
+        "exact": "Error(Contract, #14)",
+        "name": "NullifierUsed"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Contract, #14)",
+        "name": "NullifierUsed",
+        "raw": "HostError: Error(Contract, #14)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:29.226Z"
+    },
+    {
+      "id": "set-root",
+      "expected": {
+        "exact": "Error(Auth, InvalidAction)",
+        "name": "InvalidAction"
+      },
+      "actual": {
+        "accepted": false,
+        "exact": "Error(Auth, InvalidAction)",
+        "name": "InvalidAction",
+        "raw": "HostError: Error(Auth, InvalidAction)"
+      },
+      "verdict": "pass",
+      "ledger": 5956812,
+      "at": "2026-11-27T19:28:29.322Z"
+    }
+  ]
+}

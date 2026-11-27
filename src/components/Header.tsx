@@ -28,7 +28,7 @@ export function ThemeToggle() {
   );
 }
 
-export function Header(props: { network?: string; view?: "voter" | "audit" }) {
+export function Header(props: { network?: string; view?: "voter" | "audit" | "lab" }) {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -41,10 +41,11 @@ export function Header(props: { network?: string; view?: "voter" | "audit" }) {
           </div>
         </div>
         <nav aria-label="Sections" className="top__nav">
-          {props.view === "audit" ? (
+          {props.view !== "voter" ? (
             <>
               <a href="#credential">Voter app</a>
-              <a href="#audit" aria-current="page">Auditor</a>
+              <a href="#lab" aria-current={props.view === "lab" ? "page" : undefined}>Attack lab</a>
+              <a href="#audit" aria-current={props.view === "audit" ? "page" : undefined}>Auditor</a>
             </>
           ) : (
             <>
@@ -52,6 +53,7 @@ export function Header(props: { network?: string; view?: "voter" | "audit" }) {
               <a href="#eligibility">Eligibility</a>
               <a href="#vote">Vote</a>
               <a href="#attacks">Attacks</a>
+              <a href="#lab">Attack lab</a>
               <a href="#limits">Limits</a>
               <a href="#audit">Auditor</a>
             </>

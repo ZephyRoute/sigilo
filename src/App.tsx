@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Auditor } from "./components/Auditor";
 import { Attacks } from "./components/Attacks";
+import { Lab } from "./components/Lab";
 import { Credential } from "./components/Credential";
 import { NotConfigured } from "./components/Empty";
 import { Eligibility } from "./components/Eligibility";
@@ -9,6 +10,8 @@ import { Limits } from "./components/Limits";
 import { Vote } from "./components/Vote";
 import { readCurrentRoot, readParams, readRootCount, readTally, type ElectionParams } from "./lib/chain";
 import { parseRoute } from "./lib/route";
+import { toDeployment } from "./lib/lab";
+import { LAB_TARGET } from "./lib/labData";
 import { loadConfig, type ConfigState } from "./lib/config";
 import { REGISTRY, formatDays, todayDays } from "./lib/inputs";
 import { currentDay } from "./lib/ledgerDay";
@@ -22,7 +25,7 @@ export default function App() {
   }, []);
   // Switching views swaps the whole page, so the browser cannot scroll to a section that did not exist yet.
   useEffect(() => {
-    if (route.view === "audit") window.scrollTo({ top: 0 });
+    if (route.view !== "voter") window.scrollTo({ top: 0 });
     else if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [route.view]);
 
@@ -79,15 +82,17 @@ export default function App() {
   }, [dep]);
 
   const holder = REGISTRY.holders[holderIndex];
-  const network = dep?.networkPassphrase.includes("Test") ? "Stellar testnet" : dep ? "custom network" : undefined;
+  const shownDep = route.view === "lab" ? toDeployment(LAB_TARGET) : dep;
+  const network = shownDep?.networkPassphrase.includes("Test") ? "Stellar testnet" : shownDep ? "custom network" : undefined;
 
   return (
     <>
       <Header network={network} view={route.view} />
       <main id="main" className="wrap">
         {auditing && cfg !== null && <Auditor key={route.contract ?? "default"} dep={dep} initialId={route.contract} />}
+        {route.view === "lab" && <Lab />}
         {auditing && cfg === null && <p role="status" className="muted">Loading configuration…</p>}
-        {!auditing && <>
+        {route.view === "voter" && <>
         <section className="hero" aria-labelledby="hero-h">
           <p className="kicker">Zero-knowledge voting on Soroban</p>
           <h1 id="hero-h">Prove you may vote. Vote once. Reveal nothing else.</h1>
@@ -125,9 +130,9 @@ export default function App() {
       <footer className="foot wrap">
         <p>
           Sigilo. Contracts: election{" "}
-          {dep ? <a href={`${dep.explorerBase}/contract/${dep.election}`} rel="noreferrer noopener" target="_blank">{dep.election.slice(0, 8)}…</a> : "not configured"}
+          {shownDep ? <a href={`${shownDep.explorerBase}/contract/${shownDep.election}`} rel="noreferrer noopener" target="_blank">{shownDep.election.slice(0, 8)}…</a> : "not configured"}
           , verifier{" "}
-          {dep ? <a href={`${dep.explorerBase}/contract/${dep.verifier}`} rel="noreferrer noopener" target="_blank">{dep.verifier.slice(0, 8)}…</a> : "not configured"}.
+          {shownDep ? <a href={`${shownDep.explorerBase}/contract/${shownDep.verifier}`} rel="noreferrer noopener" target="_blank">{shownDep.verifier.slice(0, 8)}…</a> : "not configured"}.
           Testnet only.
         </p>
       </footer>

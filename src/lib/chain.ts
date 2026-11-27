@@ -49,11 +49,15 @@ export interface SimOk {
   retval?: xdr.ScVal;
   instructions?: number;
   minResourceFee?: string;
+  /** Latest ledger the node had when it ran the simulation. */
+  latestLedger?: number;
 }
 export interface SimRejected {
   ok: false;
   raw: string;
   parsed: ParsedChainError;
+  /** Latest ledger the node had when it ran the simulation, when the node reported it. */
+  latestLedger?: number;
 }
 export type SimResult = SimOk | SimRejected;
 
@@ -73,7 +77,7 @@ export async function simulate(
     const raw = e instanceof Error ? e.message : String(e);
     return { ok: false, raw, parsed: parseChainError(raw) };
   }
-  if (rpc.Api.isSimulationError(sim)) return { ok: false, raw: sim.error, parsed: parseChainError(sim.error) };
+  if (rpc.Api.isSimulationError(sim)) return { ok: false, raw: sim.error, parsed: parseChainError(sim.error), latestLedger: sim.latestLedger };
   const success = sim as rpc.Api.SimulateTransactionSuccessResponse;
   let instructions: number | undefined;
   try {
@@ -81,7 +85,7 @@ export async function simulate(
   } catch {
     instructions = undefined;
   }
-  return { ok: true, retval: success.result?.retval, instructions, minResourceFee: success.minResourceFee };
+  return { ok: true, retval: success.result?.retval, instructions, minResourceFee: success.minResourceFee, latestLedger: success.latestLedger };
 }
 
 /** Read-only call on any contract of the deployment's network (default: the election). */
