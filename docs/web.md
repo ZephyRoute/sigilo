@@ -45,6 +45,12 @@ For each vote the browser (`src/lib/anon.ts`):
 3. builds, simulates and signs `cast_vote` with that key and submits it, retrying only while the new account is not yet visible on the RPC node (a contract rejection is never resent);
 4. drops the key. It is never stored, logged or shown; only the public key is displayed after submission.
 
+Verified on testnet end to end (`bun scripts/e2e-anonymous-vote.ts`, transcript `docs/testnet-transcript-anonymous.md`): a fresh verifier and election,
+a registrar-issued synthetic credential, a proof built with the web's input builder, and a vote cast through `anon.ts`. The transaction was read back
+from the RPC and from Horizon and its source account was the throwaway account, not the registrar identity; a second vote with the same nullifier from another
+throwaway account was refused with `NullifierUsed` (#14). Not verified: the browser UI itself (the script drives the same library code from bun, not
+the React page), Freighter, a network without a faucet, and anonymity against an observer who correlates the faucet funding, timing or IP.
+
 `cast_vote` has no `require_auth`, so the transaction source account is enough. Friendbot exists only on testnet; on any other network the
 app refuses this path instead of falling back silently.
 
@@ -74,6 +80,14 @@ A faucet does not exist on mainnet and a funded one-time account is a weak unlin
 
 No relayer is built here: a server is out of scope for a static app and a half-built one would be a false assurance.
 
+## Proven day
+
+The circuit's `today_days` must lie in `[ledger_day, ledger_day + 1]`. The app reads the latest ledger close time from the RPC
+(`getLatestLedger`, `src/lib/ledgerDay.ts`) and proves `ledger_day` exactly. The client clock is used only when that call fails. `ledger_day + 1`
+is not used because the circuit proves `today_days < expiry`, so it would refuse a credential on its last valid day. A proof generated just before UTC midnight
+and submitted just after it carries the previous day and is refused with `TodayMismatch` (#13); generating the proof again fixes it. The attack panel and the
+credential preview use the same source.
+
 ## Auditor page
 
 `#audit` (or `#audit/<election contract id>`) shows a second view that needs no wallet. It reads the election's views and events from
@@ -90,6 +104,11 @@ stellar.expert transaction link as evidence. The contract ID defaults to the con
 | `vk_hash()` of the verifier equals the committed deployed key | `vk_hash()`, SHA-256 of `tests/deployed/vk.json` computed in the browser by `src/lib/vk.ts`, the module `scripts/vk.ts` also uses |
 | Root history is consistent | `root_count`, `root_at`, `current_root`, `root_set` events |
 
+The auditor was run against a freshly deployed election with one anonymous vote and every check passed (transcript above). That run found two bugs in the event
+reader, now fixed: the node answers short or empty pages while scanning a bounded ledger range, so paging must continue until the cursor reaches the latest
+ledger (`src/lib/eventPaging.ts`), and current nodes omit `inSuccessfulContractCall`, which the reader had treated as false. Before the fix every event-based
+check came back not conclusive on a live election.
+
 Limits: RPC nodes keep events for a limited window (about seven days on the public testnet node). When the window does not reach the
 election's first `root_set` event, checks that need older votes are reported as not conclusive rather than passed. A pass means the
 state is internally consistent and pins the committed key; it does not re-verify proofs and cannot say who is eligible. An election
@@ -103,6 +122,6 @@ assertion (`main.circom` line 74). The non-registrar `set_root` is simulated wit
 
 ## Tests
 
-`bun run test:web` covers the ephemeral submission path with a mocked network (`tests/web/anon.test.ts`), the pure audit checks with fixtures (`tests/web/audit.test.ts`), error mapping (checked against `ElectionError` in the contract source), config, input building, byte layout
+`bun run test:web` covers the ephemeral submission path with a mocked network (`tests/web/anon.test.ts`; the live path is `scripts/e2e-anonymous-vote.ts`), the ledger-day logic with a fake clock and fake ledger time (`tests/web/ledgerDay.test.ts`), the pure audit checks with fixtures (`tests/web/audit.test.ts`), error mapping (checked against `ElectionError` in the contract source), config, input building, byte layout
 (checked against `scripts/vk.ts`), Poseidon parity, fixture freshness, and real witness checks when `public/zk/main.wasm` exists.
 Also `bun run typecheck` and `bun run build`. Under bun, snarkjs must run single-threaded; the browser uses worker threads.

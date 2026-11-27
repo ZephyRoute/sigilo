@@ -3,6 +3,7 @@ import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
 import type { Deployment } from "./config";
 import { read, readParams, server } from "./chain";
 import { decodeEvent, type AuditSnapshot, type RootEvent, type VoteEvent } from "./audit";
+import { collectEvents } from "./eventPaging";
 import { vkHashHex, type SnarkjsVk } from "./vk";
 import deployedVk from "../../tests/deployed/vk.json";
 
@@ -22,18 +23,22 @@ async function readEvents(d: Deployment, electionId: bigint) {
   const filters = [{ type: "contract" as const, contractIds: [d.election] }];
   const votes: VoteEvent[] = [];
   const roots: RootEvent[] = [];
-  let page = await srv.getEvents({ startLedger: health.oldestLedger, filters, limit: EVENT_PAGE });
-  for (let guard = 0; guard < 500; guard++) {
-    for (const e of page.events) {
-      if (!e.inSuccessfulContractCall) continue;
-      const decoded = decodeEvent(e.topic.map((t) => scValToNative(t)), scValToNative(e.value), electionId);
-      if (!decoded) continue;
-      const where = { ledger: e.ledger, txHash: e.txHash };
-      if (decoded.kind === "vote") votes.push({ ...decoded.vote, ...where });
-      else roots.push({ ...decoded.root, ...where });
-    }
-    if (page.events.length < EVENT_PAGE) break;
-    page = await srv.getEvents({ cursor: page.cursor, filters, limit: EVENT_PAGE });
+  const pages = await collectEvents(
+    async (req) => {
+      const r = await srv.getEvents({ ...req, filters, limit: EVENT_PAGE });
+      return { events: r.events, cursor: r.cursor, latestLedger: r.latestLedger };
+    },
+    health.oldestLedger,
+  );
+  for (const e of pages) {
+    // Recent RPC versions no longer send `inSuccessfulContractCall` (they only return events of successful calls);
+    // older ones send it. Skip only an explicit false.
+    if ((e as { inSuccessfulContractCall?: boolean }).inSuccessfulContractCall === false) continue;
+    const decoded = decodeEvent(e.topic.map((t) => scValToNative(t)), scValToNative(e.value), electionId);
+    if (!decoded) continue;
+    const where = { ledger: e.ledger, txHash: e.txHash };
+    if (decoded.kind === "vote") votes.push({ ...decoded.vote, ...where });
+    else roots.push({ ...decoded.root, ...where });
   }
   return { votes, roots, oldestLedger: health.oldestLedger, latestLedger: health.latestLedger };
 }

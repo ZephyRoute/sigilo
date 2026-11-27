@@ -4,6 +4,7 @@ import { vkHashHex } from "../../src/lib/vk.ts";
 import { parseRoute } from "../../src/lib/route.ts";
 import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { vkHash } from "../../scripts/vk.ts";
+import { collectEvents, cursorLedger } from "../../src/lib/eventPaging.ts";
 
 const n = (i: number) => i.toString(16).padStart(64, "0");
 const vote = (i: number, choice: number): VoteEvent => ({ nullifier: n(i), choice, ledger: 100 + i, txHash: `tx${i}` });
@@ -150,5 +151,34 @@ describe("routing", () => {
     expect(parseRoute("#audit")).toEqual({ view: "audit", contract: undefined });
     expect(parseRoute("#audit/CABC123")).toEqual({ view: "audit", contract: "CABC123" });
     for (const h of ["", "#vote", "#attacks", "#auditor", "#audit/lower"]) expect(parseRoute(h).view).toBe("voter");
+  });
+});
+
+describe("event paging", () => {
+  const toid = (ledger: number, idx = 0) => `${(BigInt(ledger) << 32n).toString().padStart(19, "0")}-${idx}`;
+
+  test("reads the ledger out of a cursor", () => {
+    expect(cursorLedger(toid(5956507))).toBe(5956507);
+    expect(cursorLedger("0025106450372100095-4294967295")).toBe(5845550);
+    expect(cursorLedger("garbage")).toBeNull();
+  });
+
+  test("keeps paging through empty windows until the cursor reaches the latest ledger (regression: real node answers short pages)", async () => {
+    const latest = 50_000;
+    // The node scans 10,000 ledgers per request; only one event exists, near the end.
+    const calls: unknown[] = [];
+    const fetchPage = async (req: { startLedger: number } | { cursor: string }) => {
+      calls.push(req);
+      const from = "startLedger" in req ? req.startLedger : cursorLedger(req.cursor)!;
+      const to = Math.min(from + 10_000, latest);
+      return { events: from <= 45_000 && 45_000 < to ? ["vote"] : [], cursor: toid(to), latestLedger: latest };
+    };
+    expect(await collectEvents(fetchPage, 1_000)).toEqual(["vote"]);
+    expect(calls.length).toBeGreaterThan(4);
+  });
+
+  test("stops when the cursor does not move and the page is empty", async () => {
+    const fetchPage = async () => ({ events: [] as string[], cursor: toid(10), latestLedger: 99 });
+    expect(await collectEvents(fetchPage, 1)).toEqual([]);
   });
 });

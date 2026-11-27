@@ -4,7 +4,8 @@ import { simulateCast, simulateSetRoot, type ElectionParams } from "./chain";
 import type { Deployment } from "./config";
 import { SIG, otherChoice, proofToBytes, signalsToBytes, withSignal, beBytes, type SnarkjsProof } from "./encode";
 import { parseWitnessError } from "./errors";
-import { REGISTRY, buildCircuitInput, todayDays, type CircuitInput } from "./inputs";
+import { REGISTRY, buildCircuitInput, type CircuitInput } from "./inputs";
+import { currentDay } from "./ledgerDay";
 import { nullifierOf } from "./poseidon2";
 
 export type AttackId = "replay" | "tamper" | "other-election" | "underage" | "set-root";
@@ -75,7 +76,8 @@ export interface AttackContext {
   prove: ProveFn;
   /** Wallet address when connected; simulations otherwise use a throwaway unfunded key. */
   source?: string;
-  now?: Date;
+  /** today_days to prove. Defaults to the ledger day read from the RPC (see ledgerDay.ts), the same source the voter flow uses. */
+  today?: number;
 }
 
 const holder = (i: number) => {
@@ -92,7 +94,7 @@ async function proofFor(ctx: AttackContext, holderIndex: number, electionId: big
     vote,
     min_birth_cutoff_days: BigInt(ctx.params.min_birth_cutoff_days),
     required_nationality: BigInt(ctx.params.required_nationality),
-    today_days: BigInt(todayDays(ctx.now)),
+    today_days: BigInt(ctx.today ?? (await currentDay(ctx.dep)).days),
   });
   return ctx.prove(input);
 }

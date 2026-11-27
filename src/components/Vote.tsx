@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { REGISTRY, buildCircuitInput, formatDays, todayDays, type Holder } from "../lib/inputs";
+import { REGISTRY, buildCircuitInput, formatDays, type Holder } from "../lib/inputs";
 import { proofToBytes, signalsToBytes, SIGNAL_NAMES } from "../lib/encode";
 import { nullifierOf } from "../lib/poseidon2";
 import { parseWitnessError } from "../lib/errors";
 import { simulateCast, submitCast, type ElectionParams, type SimResult } from "../lib/chain";
 import type { Deployment } from "../lib/config";
+import { currentDay } from "../lib/ledgerDay";
 import { prove, type ProveResult } from "../lib/prove";
 import { submitAnonymously } from "../lib/anon";
 import { connectFreighter, signWithFreighter } from "../lib/wallet";
@@ -50,7 +51,7 @@ export function Vote(props: {
         vote: BigInt(choice),
         min_birth_cutoff_days: BigInt(params.min_birth_cutoff_days),
         required_nationality: BigInt(params.required_nationality),
-        today_days: BigInt(todayDays()),
+        today_days: BigInt((await currentDay(dep)).days),
       });
       const r = await prove(input);
       setProved(r);
