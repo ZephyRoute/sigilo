@@ -1,9 +1,68 @@
 # duplicata-zk
 
-Anonymous, double-vote-resistant voting on Soroban. A voter proves in zero knowledge that they hold an eligible credential
-(age, nationality, not expired) issued into a registrar's Merkle tree, and casts a vote that an on-chain election contract
-tallies once per election. Groth16 over BLS12-381, built with Caatinga (`@caatinga/cli` 3.14.0, `ctg zk`) and verified with the
-Soroban BLS12-381 host functions (CAP-0059).
+Anonymous, double-vote-resistant voting on Soroban. A voter proves in zero knowledge that they hold an eligibility credential
+(age, nationality, not expired) issued into a registrar's Merkle tree from already-extracted fields, and casts a vote that an
+on-chain election contract tallies once per credential secret. Groth16 over BLS12-381, built with Caatinga (`@caatinga/cli`
+3.14.0, `ctg zk`) and verified with the Soroban BLS12-381 host functions (CAP-0059).
+
+## Verdict first
+
+- **What it is.** An original Circom circuit (Poseidon Merkle membership at depth 10, nullifier, age, nationality and expiry
+  predicates), an immutable Groth16 verifier contract, and an election contract, deployed and exercised on Stellar testnet.
+  Valid proofs are accepted and invalid ones rejected by automated tests with real proofs.
+- **What a reviewer should run first.** The 10-minute path below: `bun install`, then `cargo test` on committed fixtures. No circom needed.
+- **What it is not.** Not an audited system, not a document reader, and not a replacement for any official ballot box
+  (see "What it proves, and what it does not" and Limitations).
+- **Brazil use case.** Age-gated or eligibility-gated voting in Brazil (for example a poll open only to adults of a given nationality)
+  where a registrar attests the attribute and the voter proves it without revealing which eligible person voted. It does not replace
+  the TSE ballot box.
+
+## 10-minute path (no circom, no proving)
+
+```sh
+bun install --frozen-lockfile
+bun test registrar                      # Poseidon and registrar tests; the circuit suite skips itself and says why without a build
+for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host tests/template-verifier; do
+  cargo +1.99.1 test --manifest-path "$m/Cargo.toml"
+done
+```
+
+The attack matrix and verifier tests use proofs and keys committed under `tests/attack-matrix/fixtures`, so nothing is compiled
+from the circuit. Expected: verifier 8, election 5, attack matrix 20, Poseidon host parity 1, template verifier 6 passing.
+
+## Full path (compile the circuit, prove, deploy)
+
+Needs circom. On Linux and Intel macOS Caatinga downloads its own. On Apple silicon install it and run the patch script (it
+modifies files in `node_modules` and `~/.caatinga`, prints exactly which, and exits 0 with a message elsewhere; see
+[friction log 1](docs/friction-log.md#1-ctg-zk-build-does-not-run-on-apple-silicon-blocking)):
+
+```sh
+cargo install --locked --git https://github.com/iden3/circom   # circom 2.1.9 or newer 2.x (tested with 2.2.3)
+./scripts/enable-macos-arm64.sh                                  # Apple silicon only, rerun after every bun install
+npx ctg zk build eligible_vote     # compile + single-party DEV setup: about 8 minutes on a clean Apple silicon machine
+npx ctg zk prove eligible_vote     # proves circuits/eligible_vote/input.json
+bun run test                       # bun tests + every cargo crate
+echo '{"version":2,"project":"duplicata-zk","networks":{}}' > caatinga.artifacts.json   # needed before ctg deploy; the demo script creates it
+bun run demo:testnet               # deploys and runs the whole flow on testnet
+```
+
+The 8 minutes is the first build on a clean machine (friction log 17); a rebuild with the powers-of-tau file cached took under a
+minute. `caatinga.artifacts.json` is a per-network deployment record and is git-ignored. Toolchain pins: Node 22, bun, Rust 1.99.1
+with `wasm32v1-none`, Stellar CLI 30.0.1, `@caatinga/*` 3.14.0, `soroban-sdk` 28.0.0, snarkjs 0.7.5 (installed by Caatinga), circom
+2.1.9 or newer 2.x. Windows is not supported by `ctg zk build`.
+
+## Rule checklist
+
+| Requirement | Where it is satisfied |
+|---|---|
+| Caatinga `ctg zk init` and `ctg zk build` used | `caatinga.config.ts` (`zk.circuits.eligible_vote`), `npx ctg zk build eligible_vote`; `ctg zk init` layout notes in friction log 3 |
+| Original circuit | `circuits/eligible_vote/main.circom`, `docs/circuit.md` (3,397 non-linear constraints) |
+| Verifier deployed with Caatinga | `contracts/verifier`, `ctg deploy` in `scripts/demo-testnet.ts`, IDs and transactions in `docs/testnet-transcript.md` |
+| Valid proof accepted | verifier test `accepts_a_valid_proof_against_the_pinned_key`; attack-matrix test `valid_proof_is_accepted_and_recorded`; testnet transcript |
+| Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` (20 in all) |
+| Threat model | `docs/threat-model.md` |
+| Friction log | `docs/friction-log.md` |
+| Demo video | placeholder: link to be added |
 
 ## What it proves, and what it does not
 
@@ -15,7 +74,7 @@ Proven by the circuit (`docs/circuit.md`), checked on chain by `election.cast_vo
 - the vote is a valid choice. The contract also checks the root is a known one, the election id and parameters, the date
   against ledger time (one day of tolerance), the voting window, and that every public signal is canonical (below the field order).
 
-Not proven or not provided: that the credential came from a real passport (the registrar is trusted for eligibility, not for
+Not proven or not provided: that the credential reflects a real identity document (the registrar is trusted for eligibility, not for
 anonymity), receipt-freeness or coercion resistance, anonymity beyond the size of the tree, protection against network
 metadata, or a trustworthy setup (see Limitations).
 
@@ -23,7 +82,7 @@ metadata, or a trustworthy setup (see Limitations).
 
 ```mermaid
 flowchart LR
-  P[Passport data<br/>synthetic] --> R[Registrar<br/>off chain]
+  P[Synthetic credential record] --> R[Registrar<br/>off chain]
   R -->|credential + Merkle path| V[Voter<br/>ctg zk prove]
   R -->|set_root, registrar auth| E[election contract]
   V -->|cast_vote: proof + 7 public signals| E
@@ -36,12 +95,19 @@ required_nationality, today_days]`. Dates are days since 1900-01-01.
 
 | Piece | Path | Notes |
 |---|---|---|
-| Circuit | `circuits/eligible_vote` | v1: Poseidon Merkle membership (depth 10), nullifier, predicates; 3,397 non-linear constraints |
+| Circuit | `circuits/eligible_vote` | v1: Poseidon Merkle membership (depth 10, at most 1,024 leaves), nullifier, predicates; 3,397 non-linear constraints |
 | Poseidon | `circuits/lib` | Poseidon over the BLS12-381 scalar field; parity test against the Soroban host function in `tests/poseidon-host` |
 | Verifier | `contracts/verifier` | Verification key is a constructor argument; no setter, no admin, no upgrade; signals checked canonical |
 | Election | `contracts/election` | Pins one verifier and one registrar at construction; root history; nullifier set; tally; events |
 | Registrar | `registrar/` | Credential model, Poseidon, Merkle tree, witness input (bun tests) |
 | Attack matrix | `tests/attack-matrix` | 20 tests with real proofs from the v1 circuit, plus the template verifier as a negative control |
+
+| Implemented | Not implemented today |
+|---|---|
+| Circuit predicates (age, nationality, expiry), Merkle membership, nullifier | NFC reading of a document chip |
+| Verifier contract with the key pinned at deployment | Passive authentication of a real document signature (SOD) |
+| Election contract (window, root history, nullifier set, tally) | Per-person uniqueness beyond the registrar's discipline |
+| Registrar tree and witness tooling on synthetic data | |
 
 Threat model: [`docs/threat-model.md`](docs/threat-model.md). Circuit details: [`docs/circuit.md`](docs/circuit.md).
 Deploy details: [`docs/deploy.md`](docs/deploy.md). Costs: [`docs/costs.md`](docs/costs.md). Tooling notes: [`docs/friction-log.md`](docs/friction-log.md).
@@ -59,18 +125,7 @@ The full transcript, with transaction hashes, links and the exact error of every
 [`docs/testnet-transcript.md`](docs/testnet-transcript.md). Measured `cast_vote`: about 70.2M CPU instructions (17.6% of the
 400M limit) and 0.034 XLM in steady state (`docs/costs.md`).
 
-## Quick start
-
-Requirements: Node 22, bun, Rust 1.99.1 with `wasm32v1-none`, Stellar CLI 30.0.1, circom 2.x (Caatinga downloads its own on
-Linux and Intel macOS). Windows is not supported by `ctg zk build`.
-
-```sh
-bun install
-./scripts/enable-macos-arm64.sh        # Apple silicon only, rerun after each install (friction log 1)
-npx ctg zk build eligible_vote         # compile + single-party DEV trusted setup
-npx ctg zk prove eligible_vote         # proves circuits/eligible_vote/input.json
-bun run test                           # bun test registrar + cargo tests of every crate (needs the build above)
-```
+## More checks
 
 Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && cargo test)`,
 `python3 -I scripts/check-poseidon-constants.py 2 3 4 5 6`. Regenerate the attack-matrix fixtures with
@@ -82,8 +137,10 @@ Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && ca
 bun run demo:testnet
 ```
 
-The script creates and funds two throwaway Stellar CLI identities (`zk-throwaway-2`, `zk-throwaway-3`) through friendbot when they
-do not exist; keys stay in the Stellar CLI's local config and are never printed. It then builds and deploys the verifier and the
+The script creates two throwaway Stellar CLI identities per run (`zk-demo-<time>-reg` and `-att`) and funds them through friendbot,
+retrying with backoff and stopping with a clear error if friendbot stays down; keys stay in the Stellar CLI's local config and are never printed.
+A run that already voted has spent its nullifiers; `DEMO_REUSE=1` (with `DEMO_IDENTITY` and `DEMO_ATTACKER`, default `zk-throwaway-2` and
+`-3`) reuses those identities and the deployment in `caatinga.artifacts.json`, which is only useful to resume a run that failed before the votes. It then builds and deploys the verifier and the
 election with `ctg deploy` (the verification key is passed as a JSON constructor argument, see `docs/deploy.md`), and runs:
 
 1. the registrar posts the credential-tree root with `set_root`;
@@ -95,12 +152,26 @@ election with `ctg deploy` (the verification key is passed as a JSON constructor
 
 The manual workflow `.github/workflows/testnet-e2e.yml` runs the same script with identities generated in the runner and no repository secrets.
 
+### If testnet was reset
+
+Testnet is reset periodically and every contract ID in this repository then stops existing. That does not invalidate the evidence:
+[`docs/testnet-transcript.md`](docs/testnet-transcript.md) records the full run (transaction hashes, the exact error of every
+rejected call, fees). To reproduce on the new network, rerun `bun run demo:testnet`; it deploys a fresh verifier and election and needs no
+state from before the reset.
+
+### Cost and anonymity set
+
+A vote costs about 70.2M CPU instructions (17.6% of the 400M limit) and 0.034 XLM in steady state. The first vote after a deploy also
+pays rent to extend the instance TTLs: 0.24 XLM in one measured run and 7.65 XLM in another the same day, so expect a range of
+roughly 0.2 to 8 XLM on testnet (`docs/costs.md`, friction log 23). The demo tree has 5 leaves, of which 2 meet the election
+predicates, so the effective anonymity set in the demo is 2. The circuit depth is 10, a cap of 1,024 leaves (`docs/threat-model.md`).
+
 ## Limitations
 
-- **Synthetic data.** Credentials come from a fictional registry (`registrar/credential.ts`). No real passport data is used or stored.
+- **Synthetic data.** Credentials come from a fictional registry (`registrar/credential.ts`). No real identity data is used or stored.
 - **Registrar trust.** The registrar decides who is in the tree and can add or omit voters. A registrar compromise breaks eligibility, not vote secrecy.
 - **Single-party development setup.** `ctg zk build` runs one contribution; whoever holds its toxic waste can forge proofs the verifier accepts. A production deployment needs a multi-party ceremony.
-- **No NFC reader.** Reading a passport chip is out of scope; the registrar consumes already-extracted fields.
+- **No NFC reader.** Reading a document chip is out of scope; the registrar consumes already-extracted fields.
 - **Not audited.** The contracts are tested, not audited. Soroban rent is paid by whoever submits; the first vote after a deploy refreshes instance TTLs and costs more.
 - **Verifier is per key.** A different circuit or key needs a new verifier deployment; the election pins the verifier address.
 - **Curve.** `ctg zk` supports BLS12-381 only.
