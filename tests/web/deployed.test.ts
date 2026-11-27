@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mismatches } from "../../scripts/circuit-manifest.ts";
 import { vkHash } from "../../scripts/vk.ts";
 
 // The verification key, proof and public signals of the testnet demo verifier, committed in tests/deployed.
@@ -34,4 +35,10 @@ describe("deployed demo key", () => {
     writeFileSync(tampered, JSON.stringify(pub));
     expect(verify(tampered).status).not.toBe(0);
   }, 60_000);
+});
+
+describe("circuit manifest", () => {
+  test("circuit sources and committed fixtures match tests/deployed/manifest.json", () => {
+    expect(mismatches()).toEqual([]);
+  });
 });

@@ -76,3 +76,11 @@ The demo deploys with the window opening `DEMO_OPENS_IN` seconds ahead (default 
 ledger time passes `opens_at` (proof generation runs in that interval), then votes, and finally shows that the registrar's
 own `set_root` is refused with `RootsFrozen`. `DEMO_REUSE=1` skips the deploy. The two Stellar CLI aliases (`DEMO_IDENTITY`, `DEMO_ATTACKER`) are created and funded by
 friendbot when missing; keys stay in the Stellar CLI's local config.
+
+## Fixture manifest
+
+`tests/deployed/manifest.json` records the SHA-256 of the circuit sources (`circuits/eligible_vote/main.circom`,
+`circuits/lib/poseidon_bls12381.circom`) and of every committed fixture. `bun scripts/circuit-manifest.ts --check` (CI, and
+`tests/web/deployed.test.ts`) fails when a source or fixture changed without regenerating. After a circuit change, rebuild
+(`npx ctg zk build eligible_vote`), run `tests/attack-matrix/fixtures/gen.sh` (it rewrites the manifest) and, if you redeploy,
+refresh `tests/deployed/` from the new `.artifacts/zk/eligible_vote` output and run `bun scripts/circuit-manifest.ts`.
