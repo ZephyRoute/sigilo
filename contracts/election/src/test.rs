@@ -5,7 +5,7 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{storage::Persistent as _, Address as _, Ledger, MockAuth, MockAuthInvoke},
     vec, Env, IntoVal,
 };
 
@@ -426,4 +426,97 @@ fn constructor_accepts_any_u32_cutoff() {
     // The circuit range-checks the cutoff to 32 bits, so every u32 is representable.
     assert_eq!(constructor_with_params(NATIONALITY, 0, 2), Ok(()));
     assert_eq!(constructor_with_params(NATIONALITY, u32::MAX, 2), Ok(()));
+}
+
+fn key_ttl(w: &World, key: &DataKey) -> u32 {
+    w.env
+        .as_contract(&w.election, || w.env.storage().persistent().get_ttl(key))
+}
+
+fn jump_days(w: &World, days: u32) {
+    w.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += days * DAY_IN_LEDGERS);
+}
+
+/// `cast_vote` must renew the root entry it reads. The root is written only before `opens_at`
+/// (`set_root`), so without this a root posted more than 60 days before the last vote would
+/// archive and block voting.
+///
+/// The SDK test environment restores an archived entry on access instead of failing, so a vote
+/// after the jump cannot fail without the fix. The reproducible assertion is on `get_ttl`:
+/// with the fix the root entry is back at `TTL_EXTEND_TO` after a vote, without it the value
+/// keeps shrinking (20 days left after the first jump below).
+#[test]
+fn cast_vote_renews_the_root_ttl() {
+    let w = World::new(true);
+    let root = root_of(&w.env, 5);
+    w.post_root(&root);
+    let root_key = DataKey::KnownRoot(root.clone());
+    assert_eq!(key_ttl(&w, &root_key), TTL_EXTEND_TO);
+
+    // 40 days idle: 20 days left, below the 30 day threshold.
+    jump_days(&w, 40);
+    assert_eq!(key_ttl(&w, &root_key), TTL_EXTEND_TO - 40 * DAY_IN_LEDGERS);
+    w.client().cast_vote(&w.proof(), &w.signals(&root, 1, 1));
+    assert_eq!(key_ttl(&w, &root_key), TTL_EXTEND_TO);
+
+    // Another 45 days: more than 60 days after the root was posted. Voting still works and
+    // the entry is renewed again.
+    jump_days(&w, 45);
+    w.client().cast_vote(&w.proof(), &w.signals(&root, 2, 0));
+    assert_eq!(key_ttl(&w, &root_key), TTL_EXTEND_TO);
+    assert_eq!(w.client().tally(&1), 1);
+    assert_eq!(w.client().tally(&0), 1);
+    assert!(w.client().is_known_root(&root));
+}
+
+/// A rejected vote must not renew anything: only a vote that passes every check extends the root.
+#[test]
+fn a_rejected_vote_does_not_renew_the_root_ttl() {
+    let w = World::new(false);
+    let root = root_of(&w.env, 5);
+    w.post_root(&root);
+    let root_key = DataKey::KnownRoot(root.clone());
+    jump_days(&w, 40);
+    assert_eq!(
+        w.client()
+            .try_cast_vote(&w.proof(), &w.signals(&root, 1, 1)),
+        Err(Ok(ElectionError::InvalidProof))
+    );
+    assert_eq!(key_ttl(&w, &root_key), TTL_EXTEND_TO - 40 * DAY_IN_LEDGERS);
+}
+
+/// The circuit proves `today_days < expiry`. A credential expiring on the ledger day must not
+/// vote, which requires `today_days >= ledger_day`. Boundary: day before, day of, day after,
+/// two days after.
+#[test]
+fn today_days_must_be_the_ledger_day_or_the_next_one() {
+    let w = World::new(true);
+    let root = root_of(&w.env, 5);
+    w.post_root(&root);
+    let ledger_day = OPENS / SECONDS_PER_DAY + DAYS_1900_TO_UNIX_EPOCH;
+    let with_today = |nullifier: u64, today: u64| {
+        let mut s = w.signals(&root, nullifier, 1);
+        s.set(SIG_TODAY, u64_to_be32(&w.env, today));
+        s
+    };
+    let try_with = |nullifier, today| {
+        w.client()
+            .try_cast_vote(&w.proof(), &with_today(nullifier, today))
+    };
+
+    assert_eq!(
+        try_with(1, ledger_day - 1),
+        Err(Ok(ElectionError::TodayMismatch))
+    );
+    assert_eq!(try_with(2, 0), Err(Ok(ElectionError::TodayMismatch)));
+    assert_eq!(
+        try_with(3, ledger_day + 2),
+        Err(Ok(ElectionError::TodayMismatch))
+    );
+    assert_eq!(w.client().tally(&1), 0);
+    assert_eq!(try_with(4, ledger_day), Ok(Ok(())));
+    assert_eq!(try_with(5, ledger_day + TODAY_TOLERANCE_DAYS), Ok(Ok(())));
+    assert_eq!(w.client().tally(&1), 2);
 }
