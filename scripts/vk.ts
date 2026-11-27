@@ -4,10 +4,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const hex48 = (v: string) => BigInt(v).toString(16).padStart(96, "0");
-const g1 = (p: string[]) => hex48(p[0]) + hex48(p[1]);
-// snarkjs prints Fp2 as [c0, c1]; Soroban wants c1 first.
-const g2 = (p: string[][]) => hex48(p[0][1]) + hex48(p[0][0]) + hex48(p[1][1]) + hex48(p[1][0]);
+// The layout code lives in src/lib/vk.ts so the browser auditor page computes the same bytes.
+import { g1, g2, vkLayoutHex, type SnarkjsVk } from "../src/lib/vk.ts";
 
 export function vkArg(vkPath = ".artifacts/zk/eligible_vote/verification_key.json"): string {
   const vk = JSON.parse(readFileSync(vkPath, "utf8"));
@@ -25,9 +23,8 @@ export function vkArg(vkPath = ".artifacts/zk/eligible_vote/verification_key.jso
  * in the byte layouts above (G1 96 B, G2 192 B). Hex, lowercase. Computed from verification_key.json, so it proves
  * that the key deployed on chain is the key of the repository artifact.
  */
-export function vkHashFromJson(vk: { vk_alpha_1: string[]; vk_beta_2: string[][]; vk_gamma_2: string[][]; vk_delta_2: string[][]; IC: string[][] }): string {
-  const layout = g1(vk.vk_alpha_1) + g2(vk.vk_beta_2) + g2(vk.vk_gamma_2) + g2(vk.vk_delta_2) + vk.IC.map(g1).join("");
-  return createHash("sha256").update(Buffer.from(layout, "hex")).digest("hex");
+export function vkHashFromJson(vk: SnarkjsVk): string {
+  return createHash("sha256").update(Buffer.from(vkLayoutHex(vk), "hex")).digest("hex");
 }
 
 export function vkHash(vkPath = ".artifacts/zk/eligible_vote/verification_key.json"): string {

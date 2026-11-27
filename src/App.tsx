@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Auditor } from "./components/Auditor";
 import { Attacks } from "./components/Attacks";
 import { Credential } from "./components/Credential";
 import { NotConfigured } from "./components/Empty";
@@ -7,10 +8,23 @@ import { Header } from "./components/Header";
 import { Limits } from "./components/Limits";
 import { Vote } from "./components/Vote";
 import { readCurrentRoot, readParams, readRootCount, readTally, type ElectionParams } from "./lib/chain";
+import { parseRoute } from "./lib/route";
 import { loadConfig, type ConfigState } from "./lib/config";
 import { REGISTRY, formatDays, todayDays } from "./lib/inputs";
 
 export default function App() {
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseRoute(window.location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  // Switching views swaps the whole page, so the browser cannot scroll to a section that did not exist yet.
+  useEffect(() => {
+    if (route.view === "audit") window.scrollTo({ top: 0 });
+    else if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [route.view]);
+
   const [cfg, setCfg] = useState<ConfigState | null>(null);
   const [params, setParams] = useState<ElectionParams | undefined>();
   const [root, setRoot] = useState<string | null | undefined>();
@@ -25,6 +39,7 @@ export default function App() {
   }, []);
 
   const dep = cfg?.status === "ready" ? cfg.deployment : undefined;
+  const auditing = route.view === "audit";
 
   const refreshTally = useCallback(async () => {
     if (!dep || !params) return;
@@ -63,8 +78,11 @@ export default function App() {
 
   return (
     <>
-      <Header network={network} />
+      <Header network={network} view={route.view} />
       <main id="main" className="wrap">
+        {auditing && cfg !== null && <Auditor key={route.contract ?? "default"} dep={dep} initialId={route.contract} />}
+        {auditing && cfg === null && <p role="status" className="muted">Loading configuration…</p>}
+        {!auditing && <>
         <section className="hero" aria-labelledby="hero-h">
           <p className="kicker">Zero-knowledge voting on Soroban</p>
           <h1 id="hero-h">Prove you may vote. Vote once. Reveal nothing else.</h1>
@@ -97,6 +115,7 @@ export default function App() {
           </>
         )}
         <Limits />
+        </>}
       </main>
       <footer className="foot wrap">
         <p>

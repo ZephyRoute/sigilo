@@ -6,10 +6,11 @@ import { parseWitnessError } from "../lib/errors";
 import { simulateCast, submitCast, type ElectionParams, type SimResult } from "../lib/chain";
 import type { Deployment } from "../lib/config";
 import { prove, type ProveResult } from "../lib/prove";
+import { submitAnonymously } from "../lib/anon";
 import { connectFreighter, signWithFreighter } from "../lib/wallet";
-import { Badge, Mono, Section, short } from "./ui";
+import { Badge, Mono, Note, Section, short } from "./ui";
 
-type Phase = "idle" | "proving" | "simulating" | "submitting";
+type Phase = "idle" | "proving" | "simulating" | "funding" | "submitting";
 
 export function Vote(props: {
   holder: Holder;
@@ -26,6 +27,8 @@ export function Vote(props: {
   const [error, setError] = useState<string | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const [sentFrom, setSentFrom] = useState<{ account: string; anonymous: boolean } | null>(null);
+  const [useWallet, setUseWallet] = useState(false);
   const busy = phase !== "idle";
 
   const reset = () => {
@@ -33,6 +36,7 @@ export function Vote(props: {
     setSim(null);
     setError(null);
     setTxHash(null);
+    setSentFrom(null);
   };
 
   async function generate() {
@@ -81,6 +85,24 @@ export function Vote(props: {
     }
   }
 
+  async function submitAnon() {
+    if (!proved) return;
+    setPhase("funding");
+    setError(null);
+    try {
+      const r = await submitAnonymously(dep, proofToBytes(proved.proof), signalsToBytes(proved.publicSignals), {
+        onStage: (st) => setPhase(st),
+      });
+      setTxHash(r.hash);
+      setSentFrom({ account: r.ephemeralAccount, anonymous: true });
+      props.onTally();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPhase("idle");
+    }
+  }
+
   async function submit() {
     if (!proved || !account) return;
     setPhase("submitting");
@@ -88,6 +110,7 @@ export function Vote(props: {
     try {
       const r = await submitCast(dep, account, proofToBytes(proved.proof), signalsToBytes(proved.publicSignals), (x) => signWithFreighter(x, account, dep.networkPassphrase));
       setTxHash(r.hash);
+      setSentFrom({ account, anonymous: false });
       props.onTally();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -122,18 +145,36 @@ export function Vote(props: {
         <button type="button" className="btn btn--ghost" onClick={simulateOnly} disabled={busy || !proved}>
           {phase === "simulating" ? "Simulating…" : "Simulate cast_vote (read-only)"}
         </button>
-        {account ? (
-          <button type="button" className="btn btn--accent" onClick={submit} disabled={busy || !proved}>
-            {phase === "submitting" ? "Waiting for wallet…" : "Sign and submit with Freighter"}
-          </button>
-        ) : (
-          <button type="button" className="btn btn--ghost" onClick={connect} disabled={busy}>
-            Connect Freighter
+        {!useWallet && (
+          <button type="button" className="btn btn--accent" onClick={submitAnon} disabled={busy || !proved}>
+            {phase === "funding" ? "Funding a one-time account…" : phase === "submitting" ? "Submitting…" : "Submit anonymously"}
           </button>
         )}
+        {useWallet &&
+          (account ? (
+            <button type="button" className="btn btn--accent" onClick={submit} disabled={busy || !proved}>
+              {phase === "submitting" ? "Waiting for wallet…" : "Sign and submit with Freighter"}
+            </button>
+          ) : (
+            <button type="button" className="btn btn--ghost" onClick={connect} disabled={busy}>
+              Connect Freighter
+            </button>
+          ))}
       </div>
+      <Note title="What anonymous submission does and does not hide">
+        Your browser makes a one-time Stellar account, funds it from the testnet faucet, sends the vote from it and throws the key away.
+        Your own wallet never appears in the transaction. It does <strong>not</strong> hide: the choice (public by design), when you vote,
+        your network address from the RPC node and faucet, or the faucet funding that created the one-time account. A real deployment would use
+        a fee-bump relayer; see docs/web.md.
+      </Note>
+      <label className="optin">
+        <input type="checkbox" checked={useWallet} disabled={busy} onChange={(e) => setUseWallet(e.target.checked)} />
+        <span>
+          Submit with my connected wallet instead. <strong>This publicly links your wallet account to your vote.</strong>
+        </span>
+      </label>
       <p className="muted" aria-live="polite">
-        {account ? <>Connected as <Mono full={account}>{short(account, 6, 6)}</Mono>. </> : "Read-only mode: nothing is signed or paid. "}
+        {useWallet && account ? <>Connected as <Mono full={account}>{short(account, 6, 6)}</Mono>. </> : "Simulation is read-only: nothing is signed or paid. "}
         Simulation runs the same contract code against current ledger state.
       </p>
 
@@ -181,6 +222,12 @@ export function Vote(props: {
             <a href={`${dep.explorerBase}/tx/${txHash}`} rel="noreferrer noopener" target="_blank">
               transaction {short(txHash, 8, 8)}
             </a>
+            {sentFrom && (
+              <>
+                {" "}sent from {sentFrom.anonymous ? "one-time account" : "your wallet"} <Mono full={sentFrom.account}>{short(sentFrom.account, 6, 6)}</Mono>
+                {sentFrom.anonymous ? ", whose key is now discarded." : ", which is now publicly linked to this vote."}
+              </>
+            )}
           </p>
         )}
       </div>

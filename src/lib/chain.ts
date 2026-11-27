@@ -15,7 +15,7 @@ export interface ElectionParams {
   choices: number;
 }
 
-const server = (d: Deployment) => new rpc.Server(d.rpcUrl, { allowHttp: d.rpcUrl.startsWith("http://") });
+export const server = (d: Deployment) => new rpc.Server(d.rpcUrl, { allowHttp: d.rpcUrl.startsWith("http://") });
 
 // Simulation needs a source account but never submits. An unfunded random key is enough for read calls
 // and for rejection checks; the wallet account is used when the user connects one.
@@ -36,10 +36,10 @@ export function proofScVal(p: ProofBytes): xdr.ScVal {
 
 export const signalsScVal = (sigs: Uint8Array[]) => xdr.ScVal.scvVec(sigs.map(bytes));
 
-function buildTx(d: Deployment, source: string, method: string, args: xdr.ScVal[]) {
+function buildTx(d: Deployment, source: string, method: string, args: xdr.ScVal[], contractId = d.election) {
   const account = new Account(source, "0");
   return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: d.networkPassphrase })
-    .addOperation(new Contract(d.election).call(method, ...args))
+    .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(300)
     .build();
 }
@@ -63,8 +63,9 @@ export async function simulate(
   method: string,
   args: xdr.ScVal[],
   authMode?: "enforce" | "record" | "record_allow_nonroot",
+  contractId?: string,
 ): Promise<SimResult> {
-  const tx = buildTx(d, source, method, args);
+  const tx = buildTx(d, source, method, args, contractId);
   let sim: rpc.Api.SimulateTransactionResponse;
   try {
     sim = await server(d).simulateTransaction(tx, undefined, authMode);
@@ -83,8 +84,9 @@ export async function simulate(
   return { ok: true, retval: success.result?.retval, instructions, minResourceFee: success.minResourceFee };
 }
 
-async function read<T>(d: Deployment, method: string, args: xdr.ScVal[] = []): Promise<T> {
-  const r = await simulate(d, readSource(), method, args);
+/** Read-only call on any contract of the deployment's network (default: the election). */
+export async function read<T>(d: Deployment, method: string, args: xdr.ScVal[] = [], contractId?: string): Promise<T> {
+  const r = await simulate(d, readSource(), method, args, undefined, contractId);
   if (!r.ok) throw new Error(r.raw);
   if (!r.retval) throw new Error(`${method} returned nothing`);
   return scValToNative(r.retval) as T;

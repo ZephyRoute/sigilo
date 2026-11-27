@@ -101,7 +101,11 @@ State is never written on a failed vote: the nullifier and tally writes come aft
   election deployment that uses the same id, the same verifier key and the same root history would accept a proof made
   for the first one (nullifiers are tracked per deployment).
 - **Vote choice is public** (signal 3). Anonymity comes only from the anonymity set of eligible voters.
-- **Network metadata.** The submitting account and ledger timing can deanonymize a voter unless a relayer is used.
+- **Submission metadata.** The web app submits each vote from a fresh one-time account, so the voter's own wallet is not the
+  transaction source. Still linkable: the funding transaction that created that account (friendbot on testnet) and its timing
+  relative to the vote, the network address seen by the RPC node and the faucet, and the public vote content. A user who opts
+  into submitting with a connected wallet publicly links that wallet to the vote. A production deployment needs a fee-bump
+  relayer, designed in `docs/web.md` and not built.
 - **Date granularity.** `today_days` is a voter-chosen value in `[ledger_day, ledger_day + 1]`; the circuit's expiry
   predicate is evaluated against it, so a credential is never accepted on or after its expiry day, and may be refused
   one day early when the voter picks the later value.

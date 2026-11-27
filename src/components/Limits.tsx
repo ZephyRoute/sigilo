@@ -30,7 +30,7 @@ export function Limits() {
               <strong>Single-party development setup.</strong> The proving key comes from one contribution. Whoever kept its secret
               can forge proofs the verifier accepts. A real deployment needs a multi-party ceremony.
             </li>
-            <li>The choice is public. Anonymity is limited to the size of the tree. Network metadata, coercion and receipt-freeness are out of scope.</li>
+            <li>The choice is public. Anonymity is limited to the size of the tree. The faucet funding and timing of the one-time submission account, the voter&apos;s network address, coercion and receipt-freeness are not hidden.</li>
             <li>Not audited.</li>
           </ul>
         </div>

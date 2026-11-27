@@ -225,3 +225,25 @@ details summary { cursor: pointer; }
   .panel__step { width: 1.9rem; height: 1.9rem; }
   .actions .btn { width: 100%; }
 }
+
+/* anonymous submission opt-in */
+.optin { display: flex; gap: .7rem; align-items: flex-start; margin: 1rem 0 .5rem; padding: .65rem .8rem; border: 1.5px solid var(--rule); border-radius: 10px; cursor: pointer; background: var(--paper); }
+.optin input { margin-top: .2rem; accent-color: var(--accent); width: 1.15rem; height: 1.15rem; flex: none; }
+
+/* auditor */
+.hero--audit { padding-bottom: .5rem; }
+.auditform label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.auditform__row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.input { flex: 1 1 18rem; min-width: 0; min-height: 2.75rem; padding: .5rem .8rem; font: .9rem var(--mono); color: var(--ink); background: var(--paper); border: 1.5px solid var(--rule); border-radius: 8px; }
+.input[aria-invalid="true"] { border-color: var(--bad); }
+.auditsum { display: flex; flex-wrap: wrap; gap: .5rem; }
+.checks { list-style: none; padding: 0; display: grid; gap: .8rem; }
+.check { border: 1px solid var(--rule); border-left-width: 5px; border-radius: 10px; padding: .8rem 1rem; margin: 0; background: var(--paper); }
+.check--pass { border-left-color: var(--ok); }
+.check--fail { border-left-color: var(--bad); }
+.check--unknown { border-left-color: var(--warn); }
+.check__head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-bottom: .3rem; }
+.check__head h3 { margin: 0; font-size: 1.02rem; }
+.check p { margin: .2rem 0; overflow-wrap: anywhere; }
+.evidence { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .88rem; color: var(--ink-2); }
+.evidence li { margin-bottom: .15rem; }

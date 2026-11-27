@@ -1,0 +1,100 @@
+// Reads everything the auditor page needs from chain data only: contract views and contract events, no wallet.
+import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
+import type { Deployment } from "./config";
+import { read, readParams, server } from "./chain";
+import { decodeEvent, type AuditSnapshot, type RootEvent, type VoteEvent } from "./audit";
+import { vkHashHex, type SnarkjsVk } from "./vk";
+import deployedVk from "../../tests/deployed/vk.json";
+
+const hex = (v: unknown) => (v ? Array.from(v as Uint8Array, (x) => x.toString(16).padStart(2, "0")).join("") : null);
+const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
+const bytes = (h: string) => nativeToScVal(Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16)), { type: "bytes" });
+
+/** SHA-256 of the committed deployed-demo key, in the verifier's byte layout, computed in the browser. */
+export const referenceVkHash = () => vkHashHex(deployedVk as unknown as SnarkjsVk);
+
+const NULLIFIER_QUERY_CAP = 200;
+const EVENT_PAGE = 200;
+
+async function readEvents(d: Deployment, electionId: bigint) {
+  const srv = server(d);
+  const health = await srv.getHealth();
+  const filters = [{ type: "contract" as const, contractIds: [d.election] }];
+  const votes: VoteEvent[] = [];
+  const roots: RootEvent[] = [];
+  let page = await srv.getEvents({ startLedger: health.oldestLedger, filters, limit: EVENT_PAGE });
+  for (let guard = 0; guard < 500; guard++) {
+    for (const e of page.events) {
+      if (!e.inSuccessfulContractCall) continue;
+      const decoded = decodeEvent(e.topic.map((t) => scValToNative(t)), scValToNative(e.value), electionId);
+      if (!decoded) continue;
+      const where = { ledger: e.ledger, txHash: e.txHash };
+      if (decoded.kind === "vote") votes.push({ ...decoded.vote, ...where });
+      else roots.push({ ...decoded.root, ...where });
+    }
+    if (page.events.length < EVENT_PAGE) break;
+    page = await srv.getEvents({ cursor: page.cursor, filters, limit: EVENT_PAGE });
+  }
+  return { votes, roots, oldestLedger: health.oldestLedger, latestLedger: health.latestLedger };
+}
+
+export interface AuditLoad {
+  snapshot: AuditSnapshot;
+  ledgers: { oldest: number | null; latest: number | null };
+  eventsError?: string;
+}
+
+export async function loadAuditSnapshot(d: Deployment): Promise<AuditLoad> {
+  const params = await readParams(d);
+  const rootCount = Number(await read<number>(d, "root_count"));
+  const [tally, roots, current, chainVk] = await Promise.all([
+    Promise.all(Array.from({ length: params.choices }, async (_, c) => Number(await read<number>(d, "tally", [u32(c)])))),
+    Promise.all(Array.from({ length: rootCount }, async (_, i) => hex(await read<unknown>(d, "root_at", [u32(i)]).catch(() => null)))),
+    read<unknown>(d, "current_root").catch(() => null),
+    read<unknown>(d, "vk_hash", [], params.verifier).catch(() => null),
+  ]);
+
+  let votes: VoteEvent[] | null = null;
+  let rootEvents: RootEvent[] | null = null;
+  let eventsError: string | undefined;
+  let ledgers = { oldest: null as number | null, latest: null as number | null };
+  try {
+    const r = await readEvents(d, params.election_id);
+    votes = r.votes;
+    rootEvents = r.roots;
+    ledgers = { oldest: r.oldestLedger, latest: r.latestLedger };
+  } catch (e) {
+    eventsError = e instanceof Error ? e.message : String(e);
+  }
+
+  const nullifierUsed: Record<string, boolean> = {};
+  if (votes) {
+    await Promise.all(
+      votes.slice(0, NULLIFIER_QUERY_CAP).map(async (v) => {
+        nullifierUsed[v.nullifier] = Boolean(await read<boolean>(d, "nullifier_used", [bytes(v.nullifier)]).catch(() => false));
+      }),
+    );
+  }
+
+  return {
+    ledgers,
+    eventsError,
+    snapshot: {
+      electionId: params.election_id,
+      choices: params.choices,
+      verifier: params.verifier,
+      chainVkHash: hex(chainVk),
+      referenceVkHash: await referenceVkHash(),
+      tally,
+      rootCount,
+      currentRoot: hex(current),
+      roots,
+      votes,
+      rootEvents,
+      // The first root_set of an election is emitted before the window opens; seeing index 0 means the node's history reaches it.
+      historyComplete: rootCount === 0 || Boolean(rootEvents?.some((e) => e.index === 0)),
+      nullifierUsed,
+    },
+  };
+}
+
