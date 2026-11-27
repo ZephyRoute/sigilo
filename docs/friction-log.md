@@ -101,3 +101,14 @@ The `package.json` `test` script runs the template verifier tests only.
 
 `verify_proof(vk, proof, pub_signals)` takes the verification key from the caller and returns `Ok(false)` for an invalid
 proof. Hardening is a separate work item (pinned VK, scalar check, error on false).
+
+## 13. `ctg zk build` with a size-15 ptau takes about 8 minutes on Apple silicon
+
+For an 8.5k-constraint circuit the dev ceremony (`powersoftau prepare phase2` plus the Groth16 setup) dominates the build. The
+ptau is cached, but a changed circuit reruns the zkey setup. Single-threaded snarkjs steps run for minutes with no progress output
+beyond the first line.
+
+## 14. Zkey and artifact names are not documented
+
+The final proving key is `.artifacts/zk/<circuit>/circuit_final.zkey` (not `main_final.zkey`); `prove.json` records only
+`inputHash`, `vkHash` and the signal count. Test harnesses must hard-code these names.
