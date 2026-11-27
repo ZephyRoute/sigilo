@@ -76,6 +76,10 @@ Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && ca
 `python3 -I scripts/check-poseidon-constants.py 2 3 4 5 6`. Regenerate the attack-matrix fixtures with
 `tests/attack-matrix/fixtures/gen.sh` after `ctg zk build`.
 
+## Web app
+
+A voter and attack-panel web app lives in `src/`; setup, the proving-key matching rule and tests are in [`docs/web.md`](docs/web.md).
+
 ## Reproduce the testnet run
 
 ```sh

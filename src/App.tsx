@@ -1,57 +1,112 @@
-import { WalletProvider, useWallet } from "@caatinga/client/react";
-import type { CaatingaArtifacts } from "@caatinga/core/browser";
-import artifactsJson from "../caatinga.artifacts.json";
-import { CircuitCard } from "./components/CircuitCard";
-import { ContractNotDeployed } from "./components/ContractNotDeployed";
-import { WalletButton } from "./components/WalletButton";
-import { WalletModal } from "./components/WalletModal";
-import { appNetwork } from "./network.js";
-import { stellarWalletAdapter } from "./wallet.js";
-
-const artifacts = artifactsJson as CaatingaArtifacts;
-const verifierContractId = artifacts.networks?.[appNetwork.name]?.contracts?.verifier?.contractId;
-const isDeployed = Boolean(verifierContractId);
-
-function AppBody() {
-  const { publicKey } = useWallet();
-
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">Caatinga ZK</p>
-          <h1>duplicata-zk</h1>
-        </div>
-        <WalletButton />
-      </header>
-
-      {!isDeployed ? (
-        <ContractNotDeployed />
-      ) : publicKey ? (
-        <CircuitCard />
-      ) : (
-        <section className="counter-panel" aria-labelledby="connect-title">
-          <div className="counter-panel__header">
-            <div>
-              <p className="eyebrow">Get started</p>
-              <h2 id="connect-title">Connect your wallet</h2>
-            </div>
-            <span className="network-pill">{appNetwork.name}</span>
-          </div>
-          <p>
-            Connect a Stellar wallet to verify Groth16 proofs on the deployed verifier contract.
-          </p>
-        </section>
-      )}
-    </main>
-  );
-}
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Attacks } from "./components/Attacks";
+import { Credential } from "./components/Credential";
+import { NotConfigured } from "./components/Empty";
+import { Eligibility } from "./components/Eligibility";
+import { Header } from "./components/Header";
+import { Limits } from "./components/Limits";
+import { Vote } from "./components/Vote";
+import { readCurrentRoot, readParams, readRootCount, readTally, type ElectionParams } from "./lib/chain";
+import { loadConfig, type ConfigState } from "./lib/config";
+import { REGISTRY, formatDays, todayDays } from "./lib/inputs";
 
 export default function App() {
+  const [cfg, setCfg] = useState<ConfigState | null>(null);
+  const [params, setParams] = useState<ElectionParams | undefined>();
+  const [root, setRoot] = useState<string | null | undefined>();
+  const [rootCount, setRootCount] = useState<number | undefined>();
+  const [tally, setTally] = useState<number[] | undefined>();
+  const [loadError, setLoadError] = useState<string | undefined>();
+  const [holderIndex, setHolderIndex] = useState(0);
+  const today = useMemo(() => todayDays(), []);
+
+  useEffect(() => {
+    loadConfig(import.meta.env as Record<string, unknown>).then(setCfg);
+  }, []);
+
+  const dep = cfg?.status === "ready" ? cfg.deployment : undefined;
+
+  const refreshTally = useCallback(async () => {
+    if (!dep || !params) return;
+    try {
+      setTally(await readTally(dep, params.choices));
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
+    }
+  }, [dep, params]);
+
+  useEffect(() => {
+    if (!dep) return;
+    let live = true;
+    (async () => {
+      try {
+        const p = await readParams(dep);
+        if (!live) return;
+        setParams(p);
+        const [r, n, t] = await Promise.all([readCurrentRoot(dep), readRootCount(dep), readTally(dep, p.choices)]);
+        if (!live) return;
+        setRoot(r);
+        setRootCount(n);
+        setTally(t);
+        setLoadError(undefined);
+      } catch (e) {
+        if (live) setLoadError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [dep]);
+
+  const holder = REGISTRY.holders[holderIndex];
+  const network = dep?.networkPassphrase.includes("Test") ? "Stellar testnet" : dep ? "custom network" : undefined;
+
   return (
-    <WalletProvider adapter={stellarWalletAdapter} options={{ persist: true }}>
-      <AppBody />
-      <WalletModal />
-    </WalletProvider>
+    <>
+      <Header network={network} />
+      <main id="main" className="wrap">
+        <section className="hero" aria-labelledby="hero-h">
+          <p className="kicker">Zero-knowledge voting on Soroban</p>
+          <h1 id="hero-h">Prove you may vote. Vote once. Reveal nothing else.</h1>
+          <p className="hero__lede">
+            This page walks a synthetic passport-style credential through a Merkle membership proof built with Groth16 over BLS12-381,
+            generated in your browser and verified by a smart contract on Stellar testnet. Then it tries to break the election.
+          </p>
+          <p className="hero__meta" role="note">
+            Synthetic data only. Single-party development setup. Not audited.
+          </p>
+        </section>
+
+        {cfg === null && <p role="status" className="muted">Loading configuration…</p>}
+        {cfg && cfg.status !== "ready" && <NotConfigured state={cfg.status} problems={cfg.problems} />}
+
+        {dep && (
+          <>
+            {params && (
+              <p className="election-line" role="status">
+                Election <strong>{params.election_id.toString()}</strong>: voters must be born on or before{" "}
+                <strong>{formatDays(params.min_birth_cutoff_days)}</strong>, hold a credential valid after today ({formatDays(today)}),
+                nationality {params.required_nationality === 0 ? "any" : `code ${params.required_nationality}`}.
+              </p>
+            )}
+            {!params && loadError && <p role="alert" className="hint hint--bad">Could not read the election at the configured address: {loadError}. Testnet may have reset; update the IDs.</p>}
+            <Credential holder={holder} onSelect={setHolderIndex} params={params} today={today} />
+            <Eligibility holder={holder} onChainRoot={root} rootCount={rootCount} dep={dep} loadError={params ? loadError : undefined} />
+            <Vote holder={holder} params={params} dep={dep} tally={tally} onTally={refreshTally} />
+            <Attacks dep={dep} params={params} />
+          </>
+        )}
+        <Limits />
+      </main>
+      <footer className="foot wrap">
+        <p>
+          Duplicata ZK. Contracts: election{" "}
+          {dep ? <a href={`${dep.explorerBase}/contract/${dep.election}`} rel="noreferrer noopener" target="_blank">{dep.election.slice(0, 8)}…</a> : "not configured"}
+          , verifier{" "}
+          {dep ? <a href={`${dep.explorerBase}/contract/${dep.verifier}`} rel="noreferrer noopener" target="_blank">{dep.verifier.slice(0, 8)}…</a> : "not configured"}.
+          Testnet only.
+        </p>
+      </footer>
+    </>
   );
 }

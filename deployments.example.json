@@ -1,0 +1,7 @@
+{
+  "election": "C...56 characters, from `bun run demo:testnet` or `ctg deploy`",
+  "verifier": "C...56 characters",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "explorerBase": "https://stellar.expert/explorer/testnet"
+}
