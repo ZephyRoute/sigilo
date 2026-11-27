@@ -17,7 +17,7 @@
 //! | 3   | vote                    | `0 <= vote < choices`                   |
 //! | 4   | min_birth_cutoff_days   | stored parameter                        |
 //! | 5   | required_nationality    | stored parameter                        |
-//! | 6   | today_days              | ledger time, within one day             |
+//! | 6   | today_days              | ledger day, `[day, day + 1]`            |
 //!
 //! Dates are days since 1900-01-01, the unit used by the circuit.
 //!
@@ -44,7 +44,10 @@ pub const SIG_TODAY: u32 = 6;
 /// Days between 1900-01-01 and 1970-01-01 (the Unix epoch).
 pub const DAYS_1900_TO_UNIX_EPOCH: u64 = 25_567;
 const SECONDS_PER_DAY: u64 = 86_400;
-/// Allowed difference between the proven `today_days` and the ledger day.
+/// How many days AFTER the ledger day the proven `today_days` may lie. It may never lie before
+/// it: the circuit proves `today_days < expiry`, so an earlier `today_days` would let a credential
+/// that expires on the ledger day (or earlier) vote. A later value is strictly harder to satisfy,
+/// so the tolerance only absorbs a proof built a moment before a day boundary or a fast client clock.
 pub const TODAY_TOLERANCE_DAYS: u64 = 1;
 /// Largest number of choices the circuit supports: `main.circom` instantiates `VOTE_BITS = 3`.
 pub const MAX_CHOICES: u32 = 1 << 3;
@@ -80,7 +83,7 @@ pub enum ElectionError {
     NationalityMismatch = 11,
     /// The vote signal is not a valid choice index.
     InvalidChoice = 12,
-    /// `today_days` differs from the ledger day by more than the tolerance.
+    /// `today_days` is before the ledger day or more than the tolerance after it.
     TodayMismatch = 13,
     NullifierUsed = 14,
     /// The verifier returned `false`.
@@ -326,7 +329,8 @@ impl Election {
         }
 
         let root = public_signals.get(SIG_ROOT).unwrap();
-        if !env.storage().persistent().has(&DataKey::KnownRoot(root)) {
+        let root_key = DataKey::KnownRoot(root);
+        if !env.storage().persistent().has(&root_key) {
             return Err(ElectionError::UnknownRoot);
         }
         let sig = |i: u32| public_signals.get(i).unwrap();
@@ -345,7 +349,7 @@ impl Election {
         };
         let today = be32_to_u64(&sig(SIG_TODAY)).ok_or(ElectionError::TodayMismatch)?;
         let ledger_day = now / SECONDS_PER_DAY + DAYS_1900_TO_UNIX_EPOCH;
-        if today.abs_diff(ledger_day) > TODAY_TOLERANCE_DAYS {
+        if today < ledger_day || today - ledger_day > TODAY_TOLERANCE_DAYS {
             return Err(ElectionError::TodayMismatch);
         }
 
@@ -364,6 +368,8 @@ impl Election {
         }
 
         let store = env.storage().persistent();
+        // The root entry is only written before voting opens, so voting must keep it alive itself.
+        store.extend_ttl(&root_key, TTL_THRESHOLD, TTL_EXTEND_TO);
         store.set(&nullifier_key, &true);
         store.extend_ttl(&nullifier_key, TTL_THRESHOLD, TTL_EXTEND_TO);
         let tally_key = DataKey::Tally(choice);

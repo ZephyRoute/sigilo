@@ -554,7 +554,15 @@ fn the_date_signal_follows_ledger_time() {
         lc.try_cast_vote(&el_proof(env, PROOF1), &fx::to_vec(env, &s)),
         Err(Ok(ElectionError::TodayMismatch))
     );
-    env.ledger().set_timestamp(NOON + 86_400); // exactly one day ahead is tolerated
+    // A proof dated before the ledger day is stale even by one day: the circuit proves
+    // `today_days < expiry`, so an earlier date would let a credential expiring today vote.
+    env.ledger().set_timestamp(NOON + 86_400);
+    assert_eq!(
+        lc.try_cast_vote(&el_proof(env, PROOF1), &fx::to_vec(env, &s)),
+        Err(Ok(ElectionError::TodayMismatch))
+    );
+    // Same ledger day as the proven date: accepted.
+    env.ledger().set_timestamp(NOON);
     assert_eq!(
         lc.try_cast_vote(&el_proof(env, PROOF1), &fx::to_vec(env, &s)),
         Ok(Ok(()))

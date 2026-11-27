@@ -59,7 +59,7 @@ with `wasm32v1-none`, Stellar CLI 30.0.1, `@caatinga/*` 3.14.0, `soroban-sdk` 28
 | Original circuit | `circuits/eligible_vote/main.circom`, `docs/circuit.md` (3,397 non-linear constraints) |
 | Verifier deployed with Caatinga | `contracts/verifier`, `ctg deploy` in `scripts/demo-testnet.ts`, IDs and transactions in `docs/testnet-transcript.md` |
 | Valid proof accepted | verifier test `accepts_a_valid_proof_against_the_pinned_key`; attack-matrix test `valid_proof_is_accepted_and_recorded`; testnet transcript |
-| Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` (24 in all) |
+| Invalid proof rejected | verifier test `returns_false_for_a_tampered_signal`; attack-matrix tests `tampered_signals_fail_the_proof_and_record_nothing`, `nullifier_reuse_is_rejected`, `wrong_vk_proof_is_rejected_by_the_pinned_verifier` |
 | Threat model | `docs/threat-model.md` |
 | Friction log | `docs/friction-log.md` |
 | Demo video | placeholder: link to be added |
@@ -72,7 +72,7 @@ Proven by the circuit (`docs/circuit.md`), checked on chain by `election.cast_vo
 - `birth_days <= min_birth_cutoff_days`, `expiry > today_days`, and `required_nationality` matches (or is 0, any);
 - the nullifier is `Poseidon2(secret, election_id)`, so one credential yields one nullifier per election and a second vote is rejected;
 - the vote is a valid choice. The contract also checks the root is a known one, the election id and parameters, the date
-  against ledger time (one day of tolerance), the voting window, and that every public signal is canonical (below the field order).
+  against ledger time (`today_days` in `[ledger day, ledger day + 1]`), the voting window, and that every public signal is canonical (below the field order).
 
 Not proven or not provided: that the credential reflects a real identity document (the registrar is trusted for eligibility, not for
 anonymity), receipt-freeness or coercion resistance, anonymity beyond the size of the tree, protection against network
@@ -100,7 +100,7 @@ required_nationality, today_days]`. Dates are days since 1900-01-01.
 | Verifier | `contracts/verifier` | Verification key is a constructor argument; no setter, no admin, no upgrade; signals checked canonical |
 | Election | `contracts/election` | Pins one verifier (7 signals, expected key hash, checked in the constructor) and one registrar; roots only before `opens_at`, no removal; root history; nullifier set; tally; events |
 | Registrar | `registrar/` | Credential model, Poseidon, Merkle tree, witness input (bun tests) |
-| Attack matrix | `tests/attack-matrix` | 24 tests with real proofs from the v1 circuit, plus the template verifier as a negative control |
+| Attack matrix | `tests/attack-matrix` | Tests with real proofs from the v1 circuit (counts: run `cargo test` or see CI), plus the template verifier as a negative control |
 
 | Implemented | Not implemented today |
 |---|---|
