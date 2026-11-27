@@ -37,7 +37,7 @@ byte layout, the same bytes the verifier's `vk_hash()` hashes. `bun run demo:tes
 prints it next to the locally computed value and stops with an error if they differ. A unit test pins the function to the
 verifier's own test vector (`vk_hash_matches_the_known_vector_computed_off_chain` and `tests/web/vk.test.ts`).
 
-Expected hash for the current development key (`.artifacts/zk/eligible_vote/verification_key.json`):
+Expected hash for the deployed development key (committed as `tests/deployed/vk.json`, a copy of `.artifacts/zk/eligible_vote/verification_key.json` from the run that was deployed):
 
 ```text
 65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250

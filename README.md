@@ -124,6 +124,12 @@ From the last run of `bun run demo:testnet` (2026-11-27). Testnet resets invalid
 Verifier key hash on chain (`vk_hash()`), equal to the hash computed from `verification_key.json` by `scripts/vk.ts`:
 `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250` (per trusted setup, see `docs/deploy.md`).
 
+Reproduce it from the repository: `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`
+prints that hash, and `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json`
+accepts the committed deployed-demo proof (public data only, pinned by `tests/web/deployed.test.ts`). The attack-matrix key
+(`tests/attack-matrix/fixtures/vk.json`, hash `768fd658...`) is a different development key by design: it comes from another run
+of the development ceremony and only feeds the contract tests, while `tests/deployed/` holds the key of the testnet verifier.
+
 The full transcript, with transaction hashes, links and the exact error of every rejected call, is in
 [`docs/testnet-transcript.md`](docs/testnet-transcript.md). Measured `cast_vote`: about 70.2M CPU instructions (17.6% of the
 400M limit) and 0.035 XLM in steady state (`docs/costs.md`).
