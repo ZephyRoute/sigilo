@@ -28,7 +28,7 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
   assume the host rejects off-curve and out-of-subgroup points; the test with random bytes as a proof point
   confirms the call fails (`VerifierFailed`).
 - **Ledger time.** The window and the `today_days` consistency check use ledger close time, which validators can
-  skew by a small amount; the one-day tolerance absorbs it.
+  skew by a small amount; the forward tolerance of one day (see the date rule below) absorbs it.
 
 ## Not trusted
 
@@ -40,7 +40,14 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
   because it keys state on the bytes, the verifier because it is a public contract callable by others.
 - **Cross-election replay.** `election_id` is a public signal checked against the stored id and bound by the
   proof. A proof for election 7 fails as `InvalidProof` in election 8.
-- **Stale or future dates.** `today_days` (days since 1900-01-01) must be within one day of the ledger day.
+- **Stale or future dates.** `today_days` (days since 1900-01-01) must lie in `[ledger_day, ledger_day + 1]`, where
+  `ledger_day = ledger_time / 86400 + 25567`. The circuit proves `today_days < expiry` and cannot see the ledger, so the
+  contract is the only place that binds `today_days` to real time. A value before the ledger day is rejected because it
+  would let a credential that expires on the ledger day (or earlier) vote; a value after it is strictly harder to satisfy,
+  so one day of forward tolerance only absorbs a proof built just before midnight UTC or a fast client clock. Effective
+  rule: a credential votes at ledger day `d` only if `expiry > d`, matching the registrar, which refuses `expiry <= today`.
+  Boundary tests: `today_days_must_be_the_ledger_day_or_the_next_one`. (Before this rule the window was `ledger_day +- 1`,
+  which let a credential expiring on the ledger day vote with `today_days = ledger_day - 1`.)
 
 ## Attacks and responses
 
@@ -76,6 +83,17 @@ State is never written on a failed vote: the nullifier and tally writes come aft
 - **Root control.** `set_root` is callable only by the single registrar key and only before `opens_at`. Roots cannot
   be removed or revoked, and every posted root stays valid for the whole election. The registrar can still post
   several roots before the window opens, so the final eligible set is whatever the union of them admits.
+- **The verifier pin is self-attested.** The election compares the `vk_hash()` that the verifier address returns with
+  `expected_vk_hash`. Any contract can return any value, so a malicious verifier that accepts every proof and reports the
+  expected hash passes the constructor (the test `AcceptVerifier` does exactly that). Soroban offers no contract-side way
+  to read another contract's WASM hash (checked in soroban-sdk 28: the deployer API can upload, deploy and update, not
+  inspect), so this cannot be closed on chain. The pin protects against an honest deployer pointing at the wrong
+  circuit or key by mistake. Against a dishonest deployer the protection is off chain: an auditor reads the verifier
+  address from `params()`, fetches that contract's WASM hash from the ledger, and compares it with a build of
+  `contracts/verifier` made from source, and compares `vk_hash()` with the hash of the committed key. `scripts/audit-election.ts`
+  does the reads (simulation only, no key, no transaction) and prints them next to the repository expectations. WASM
+  builds are only byte-identical under the same toolchain and paths, so a mismatch needs a rebuild with the CI toolchain
+  before it is read as tampering.
 - **Expected key hash is supplied by the deployer.** The constructor proves the verifier matches the hash the deployer
   passes, not that the hash is the one of the audited circuit. The deployment script compares it with the hash computed
   from `verification_key.json` (`docs/deploy.md`); the hash is per trusted setup and changes when the dev ceremony reruns.
@@ -84,8 +102,9 @@ State is never written on a failed vote: the nullifier and tally writes come aft
   for the first one (nullifiers are tracked per deployment).
 - **Vote choice is public** (signal 3). Anonymity comes only from the anonymity set of eligible voters.
 - **Network metadata.** The submitting account and ledger timing can deanonymize a voter unless a relayer is used.
-- **Date granularity.** `today_days` is a voter-chosen value inside a three-day band around the ledger day; the
-  circuit's expiry predicate is evaluated against it, so expiry is accurate to about one day.
+- **Date granularity.** `today_days` is a voter-chosen value in `[ledger_day, ledger_day + 1]`; the circuit's expiry
+  predicate is evaluated against it, so a credential is never accepted on or after its expiry day, and may be refused
+  one day early when the voter picks the later value.
 - **Resource limits.** Measured on testnet (`docs/costs.md`): one `cast_vote` simulates at about 70.2M CPU
   instructions (17.6% of the 400M per-transaction limit) with 236 write bytes, and costs 0.035 XLM in steady state. The
   first vote after a deploy also pays rent to extend the instance TTLs of the election and the verifier, which was
@@ -94,8 +113,12 @@ State is never written on a failed vote: the nullifier and tally writes come aft
   The circuit tree has depth 10, so it holds at most 1,024 leaves (a hard cap; a larger electorate needs a deeper
   circuit and a new verifier). The demo tree has 5 leaves, of which 2 satisfy the predicates (the others are under 18,
   another nationality, or expired), so in the demo the effective anonymity set is 2. This is a demo size, not a privacy claim.
-- **Storage expiry.** Nullifier, root and tally entries are persistent and their TTL is extended on write. An archived
-  entry must be restored before the election can read it; liveness depends on someone doing that.
+- **Storage expiry.** Nullifier, root and tally entries are persistent. Roots are written only before `opens_at`, so
+  `cast_vote` also extends the `KnownRoot` entry it reads (to 60 days when under 30) after a vote passes; the nullifier,
+  tally and instance (parameters) are extended there too. Reproducibility: the SDK test environment restores archived
+  entries instead of failing, so the test `cast_vote_renews_the_root_ttl` asserts `get_ttl` after ledger-sequence jumps.
+  The `RootAt` history entries are views only and are not renewed by votes. An entry that archives anyway (no vote for
+  60 days) must be restored before the election can read it; liveness then depends on someone doing that.
 - **Out of scope:** coercion and receipt-freeness, denial of service, the circuit's Merkle membership and
   nullifier derivation, the registrar's passive authentication of source documents.
 
