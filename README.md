@@ -142,7 +142,8 @@ Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && ca
 
 ## Web app
 
-A voter and attack-panel web app lives in `src/`; setup, the proving-key matching rule and tests are in [`docs/web.md`](docs/web.md).
+A voter, attack-panel and auditor web app lives in `src/`; setup, the proving-key matching rule and tests are in [`docs/web.md`](docs/web.md).
+The anonymous submission path and the auditor were exercised on testnet with `bun run e2e:anonymous` ([`docs/testnet-transcript-anonymous.md`](docs/testnet-transcript-anonymous.md)): the vote came from a throwaway account, a replay was refused with `NullifierUsed`, and every auditor check passed. The browser UI itself is not driven by that script.
 
 ## Reproduce the testnet run
 

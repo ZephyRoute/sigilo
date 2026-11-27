@@ -77,6 +77,9 @@ ledger time passes `opens_at` (proof generation runs in that interval), then vot
 own `set_root` is refused with `RootsFrozen`. `DEMO_REUSE=1` skips the deploy. The two Stellar CLI aliases (`DEMO_IDENTITY`, `DEMO_ATTACKER`) are created and funded by
 friendbot when missing; keys stay in the Stellar CLI's local config.
 
+`bun run e2e:anonymous` (`scripts/e2e-anonymous-vote.ts`) deploys fresh contracts the same way and casts one vote through the anonymous path, then runs the auditor checks; see `docs/web.md`.
+It asserts against the hash of the key it deployed, which differs from the committed one after any `ctg zk build`.
+
 ## Fixture manifest
 
 `tests/deployed/manifest.json` records the SHA-256 of the circuit sources (`circuits/eligible_vote/main.circom`,

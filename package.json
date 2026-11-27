@@ -16,6 +16,7 @@
     "caatinga:zk:prove": "npx ctg zk prove eligible_vote",
     "caatinga:zk:setup": "npx ctg zk build eligible_vote && npx ctg zk prove eligible_vote",
     "demo:testnet": "bun scripts/demo-testnet.ts",
+    "e2e:anonymous": "bun scripts/e2e-anonymous-vote.ts",
     "test:web": "bun test tests/web",
     "web:fixture": "bun scripts/gen-web-fixture.ts",
     "web:artifacts": "bun scripts/copy-web-artifacts.ts",
