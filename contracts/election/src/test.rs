@@ -362,3 +362,68 @@ fn constructor_requires_the_expected_vk_hash() {
     );
     assert_eq!(ElectionError::VerifierKeyMismatch as u32, 18);
 }
+
+/// Registers an election with the given parameters; `Err` carries the host error text.
+fn constructor_with_params(
+    nationality: u32,
+    cutoff: u32,
+    choices: u32,
+) -> Result<(), std::string::String> {
+    let env = Env::default();
+    let registrar = Address::generate(&env);
+    let verifier = env.register(AcceptVerifier, ());
+    let hash = BytesN::from_array(&env, &KEY_HASH);
+    std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
+        env.register(
+            Election,
+            (
+                registrar,
+                verifier,
+                hash,
+                ELECTION_ID,
+                OPENS,
+                CLOSES,
+                nationality,
+                cutoff,
+                choices,
+            ),
+        )
+    }))
+    .map(|_| ())
+    .map_err(|p| std::format!("{:?}", p.downcast_ref::<std::string::String>()))
+}
+
+#[test]
+fn constructor_accepts_at_most_eight_choices() {
+    assert_eq!(constructor_with_params(NATIONALITY, CUTOFF, 8), Ok(()));
+    let msg = constructor_with_params(NATIONALITY, CUTOFF, 9).unwrap_err();
+    assert!(msg.contains("Error(Contract, #20)"), "got {msg}");
+    assert_eq!(ElectionError::TooManyChoices as u32, 20);
+    let msg = constructor_with_params(NATIONALITY, CUTOFF, u32::MAX).unwrap_err();
+    assert!(msg.contains("Error(Contract, #20)"), "got {msg}");
+}
+
+#[test]
+fn constructor_still_requires_two_choices() {
+    let msg = constructor_with_params(NATIONALITY, CUTOFF, 1).unwrap_err();
+    assert!(msg.contains("Error(Contract, #2)"), "got {msg}");
+    assert_eq!(constructor_with_params(NATIONALITY, CUTOFF, 2), Ok(()));
+}
+
+#[test]
+fn constructor_requires_nationality_below_2_pow_16() {
+    assert_eq!(constructor_with_params(65_535, CUTOFF, 2), Ok(()));
+    assert_eq!(constructor_with_params(0, CUTOFF, 2), Ok(()));
+    let msg = constructor_with_params(65_536, CUTOFF, 2).unwrap_err();
+    assert!(msg.contains("Error(Contract, #21)"), "got {msg}");
+    assert_eq!(ElectionError::NationalityOutOfRange as u32, 21);
+    let msg = constructor_with_params(u32::MAX, CUTOFF, 2).unwrap_err();
+    assert!(msg.contains("Error(Contract, #21)"), "got {msg}");
+}
+
+#[test]
+fn constructor_accepts_any_u32_cutoff() {
+    // The circuit range-checks the cutoff to 32 bits, so every u32 is representable.
+    assert_eq!(constructor_with_params(NATIONALITY, 0, 2), Ok(()));
+    assert_eq!(constructor_with_params(NATIONALITY, u32::MAX, 2), Ok(()));
+}

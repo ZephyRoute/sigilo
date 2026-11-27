@@ -25,6 +25,7 @@ waiting for the window: opens_at 1795767541 (2026-11-27T08:19:01.000Z)
   window open after 75s of waiting
 
 [3] negative cases
+  (the five rejections below are simulations, not transactions: the failed simulation printed the error and nothing was submitted, so there is no transaction hash)
   tampered public signal (vote 1 -> 0): HostError: Error(Contract, #15) (InvalidProof)
   PASS  tampered signal rejected with InvalidProof (#15)
   proof made for election 8, submitted as is: HostError: Error(Contract, #9) (ElectionIdMismatch)
@@ -51,6 +52,7 @@ waiting for the window: opens_at 1795767541 (2026-11-27T08:19:01.000Z)
   voter 2 on chain: ledger 5948785, fee charged 346616 stroops (non-refundable resource 27481, refundable 319035, of which rent 318585)
 
 [6] replay the same proof and nullifier
+  (this rejection is also a simulation with no transaction hash)
   second vote, same nullifier: HostError: Error(Contract, #14) (NullifierUsed)
   PASS  replayed nullifier rejected with NullifierUsed (#14)
   PASS  tally unchanged: choice 0 = 1, choice 1 = 1
