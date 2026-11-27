@@ -1,4 +1,27 @@
-# Verification cost (Groth16, BLS12-381)
+# On-chain cost of `cast_vote` (election + hardened verifier, circuit v1)
+
+Measured on Stellar testnet on 2026-11-27 with `bun run demo:testnet` (`docs/testnet-transcript.md`): circuit v1, 7 public
+signals, election contract calling the immutable verifier. Method: build the transaction with `stellar contract invoke
+--build-only`, POST it to `simulateTransaction` on `https://soroban-testnet.stellar.org`, decode `transactionData`
+(`SorobanTransactionData.resources`), then send it and read `feeCharged` and the Soroban meta from `getTransaction`.
+
+| Vote | Simulated instructions | Write bytes | Footprint (read-only / read-write) | Simulated min resource fee | Fee charged on chain |
+|---|---:|---:|---|---:|---:|
+| Voter 1, first vote after deploy | 70,206,714 (17.6% of 400M) | 236 | 5 / 2 | 2,776,302 stroops | 2,413,658 stroops (0.2414 XLM) |
+| Voter 2, steady state | 70,205,419 (17.6% of 400M) | 236 | 5 / 2 | 396,039 stroops | 343,859 stroops (0.0344 XLM) |
+
+Fee composition of the charged fee: non-refundable resource fee 27,477 stroops (instructions, bytes, events); the rest is
+refundable and almost all rent (`rentFeeCharged` 2,385,631 for voter 1 and 315,833 for voter 2). The first vote pays more
+because `cast_vote` extends the TTL of the election instance and of the verifier instance (3.7 KB with the key) to 60 days
+once their TTL drops under 30 days; after that only the new nullifier and tally entries pay rent. A previous run the same
+day charged 76,524,515 stroops (7.65 XLM) for the first vote, of which rent was 76,496,488, so the first-vote rent moves with
+network state (`docs/friction-log.md` 23). Treat rent as variable and instructions as stable: 70.2M instructions, about 1.0M
+above the verifier-only simulation below.
+
+Instructions are 17.6% of the per-transaction limit; the election logic around the pairing check (storage, canonical
+checks, nullifier) adds about 1M instructions on top of the verifier.
+
+# Verification cost of the template verifier (Groth16, BLS12-381), historic
 
 Circuit: `circuits/eligible_vote` v0, 7 public signals, 1 private-input set (see README).
 Verifier: Caatinga `zk-starter` verifier (dynamic VK), `@caatinga/cli` 3.14.0, `soroban-sdk` 27.0.6.
@@ -37,6 +60,6 @@ without sending it and simulate over RPC:
 
 ## Caveats
 
-- The model and simulation exclude the election contract, so the full vote transaction will cost more.
+- The template numbers above exclude the election contract; see the `cast_vote` section for the full vote transaction.
 - Fees move with network settings. An archived verifier instance adds a restore fee.
 - Mainnet limits are the same 400M instructions and 40 MiB per transaction (see Caatinga docs). No mainnet transaction was run.

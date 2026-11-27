@@ -7,14 +7,15 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "cargo test --manifest-path contracts/verifier/Cargo.toml",
+    "test": "bun test registrar && cargo test --manifest-path contracts/verifier/Cargo.toml && cargo test --manifest-path contracts/election/Cargo.toml && cargo test --manifest-path tests/attack-matrix/Cargo.toml && cargo test --manifest-path tests/poseidon-host/Cargo.toml",
     "caatinga:build": "npx ctg build verifier",
     "caatinga:deploy": "npx ctg deploy verifier --source ${CAATINGA_SOURCE:-alice}",
     "caatinga:upgrade": "npx ctg upgrade verifier --source ${CAATINGA_SOURCE:-alice}",
     "caatinga:generate": "npx ctg generate verifier",
     "caatinga:zk:build": "npx ctg zk build eligible_vote",
     "caatinga:zk:prove": "npx ctg zk prove eligible_vote",
-    "caatinga:zk:setup": "npx ctg zk build eligible_vote && npx ctg zk prove eligible_vote"
+    "caatinga:zk:setup": "npx ctg zk build eligible_vote && npx ctg zk prove eligible_vote",
+    "demo:testnet": "bun scripts/demo-testnet.ts"
   },
   "dependencies": {
     "@caatinga/client": "^3.14.0",
