@@ -1,15 +1,38 @@
 import { defineConfig } from "@caatinga/core";
+import { vkArg } from "./scripts/vk.ts";
+
+const now = Math.floor(Date.now() / 1000);
+const todayDays = Math.floor(now / 86_400) + 25_567; // days since 1900-01-01
 
 export default defineConfig({
   project: "duplicata-zk",
   defaultNetwork: "testnet",
   contracts: {
+    // Immutable verifier (DEC-11): the verification key is a constructor argument, there is no admin and no upgrade.
+    // `ctg deploy` passes every deployArgs value as a string after `--`; the Stellar CLI parses a JSON object for the
+    // `VerificationKey` struct, so the key is encoded by scripts/vk.ts from `ctg zk build` output (docs/deploy.md).
     verifier: {
       path: "./contracts/verifier",
       wasm: "./contracts/verifier/target/wasm32v1-none/release/verifier.wasm",
-      // The verifier's constructor stores the account allowed to call upgrade();
-      // `ctg deploy --source <identity>` fills in that identity's address.
-      deployArgs: { admin: "${source.address}" },
+      deployArgs: { vk: vkArg() },
+    },
+    // One election pins one verifier and one registrar at construction. Window: opens now, closes after
+    // ELECTION_HOURS (default 48). The deploying identity is the registrar unless REGISTRAR_ADDRESS is set.
+    election: {
+      path: "./contracts/election",
+      wasm: "./contracts/election/target/wasm32v1-none/release/election.wasm",
+      dependsOn: ["verifier"],
+      deployArgs: {
+        registrar: process.env.REGISTRAR_ADDRESS ?? "${source.address}",
+        verifier: "${contracts.verifier.contractId}",
+        election_id: process.env.ELECTION_ID ?? "7",
+        opens_at: String(now - 600),
+        closes_at: String(now + Number(process.env.ELECTION_HOURS ?? 48) * 3600),
+        required_nationality: "76",
+        // Born on or before this day (days since 1900-01-01): 18 or older today.
+        min_birth_cutoff_days: String(todayDays - 18 * 365 - 5),
+        choices: "2",
+      },
     },
   },
   networks: {
