@@ -28,7 +28,7 @@ export function ThemeToggle() {
   );
 }
 
-export function Header(props: { network?: string }) {
+export function Header(props: { network?: string; view?: "voter" | "audit" }) {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -41,11 +41,21 @@ export function Header(props: { network?: string }) {
           </div>
         </div>
         <nav aria-label="Sections" className="top__nav">
-          <a href="#credential">Credential</a>
-          <a href="#eligibility">Eligibility</a>
-          <a href="#vote">Vote</a>
-          <a href="#attacks">Attacks</a>
-          <a href="#limits">Limits</a>
+          {props.view === "audit" ? (
+            <>
+              <a href="#credential">Voter app</a>
+              <a href="#audit" aria-current="page">Auditor</a>
+            </>
+          ) : (
+            <>
+              <a href="#credential">Credential</a>
+              <a href="#eligibility">Eligibility</a>
+              <a href="#vote">Vote</a>
+              <a href="#attacks">Attacks</a>
+              <a href="#limits">Limits</a>
+              <a href="#audit">Auditor</a>
+            </>
+          )}
         </nav>
         <div className="top__tools">
           {props.network && <span className="chip">{props.network}</span>}
