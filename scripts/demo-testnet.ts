@@ -1,0 +1,204 @@
+// End-to-end flow on Stellar TESTNET with a friendbot-funded throwaway identity: `bun run demo:testnet`.
+//
+//   registrar builds a credential tree and posts the root (set_root)
+//   voter proves with `ctg zk prove`, cast_vote is accepted and the tally increments
+//   negative cases: tampered signal, proof for another election, replayed nullifier, non-registrar set_root
+//
+// Identities are Stellar CLI aliases (keys stay in the CLI's local config and are never printed).
+// Env: DEMO_IDENTITY (default zk-throwaway-2), DEMO_ATTACKER (zk-throwaway-3), DEMO_REUSE=1 (skip the
+// fresh deploy and use caatinga.artifacts.json), STELLAR_RPC_URL.
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { xdr } from "@stellar/stellar-sdk";
+import { MerkleTree } from "../registrar/merkle.ts";
+import { circuitInput, daysSince1900, leafOf, syntheticRegistry, type Credential } from "../registrar/credential.ts";
+import { fr, proofArg } from "./vk.ts";
+
+const NET = "testnet";
+const RPC = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
+const REGISTRAR = process.env.DEMO_IDENTITY ?? "zk-throwaway-2";
+const ATTACKER = process.env.DEMO_ATTACKER ?? "zk-throwaway-3";
+const CIRCUIT = "eligible_vote";
+const ART = `.artifacts/zk/${CIRCUIT}`;
+const INPUT = `circuits/${CIRCUIT}/input.json`;
+const EXPLORER = `https://stellar.expert/explorer/${NET}`;
+
+type Run = { code: number; out: string; err: string };
+const run = (cmd: string, args: string[], env: Record<string, string> = {}): Run => {
+  const r = spawnSync(cmd, args, { encoding: "utf8", env: { ...process.env, RUSTUP_TOOLCHAIN: "1.99.1", ...env }, maxBuffer: 1 << 26 });
+  return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
+};
+const must = (r: Run, what: string) => {
+  if (r.code !== 0) throw new Error(`${what} failed:\n${r.err.split("\n").filter((l) => !/local config|migrate/.test(l)).join("\n")}`);
+  return r;
+};
+const say = (s = "") => console.log(s);
+const failures: string[] = [];
+const expect = (ok: boolean, what: string) => {
+  if (!ok) failures.push(what);
+  say(`  ${ok ? "PASS" : "FAIL"}  ${what}`);
+};
+
+// ---- identities --------------------------------------------------------------------
+function ensureIdentity(alias: string): string {
+  let a = run("stellar", ["keys", "address", alias]);
+  if (a.code !== 0) {
+    must(run("stellar", ["keys", "generate", alias, "--network", NET, "--fund"]), `create ${alias}`);
+    a = must(run("stellar", ["keys", "address", alias]), `address of ${alias}`);
+  }
+  return a.out.trim();
+}
+
+// ---- election error names, read from the contract source ----------------------------
+const errNames = new Map<number, string>();
+for (const m of readFileSync("contracts/election/src/lib.rs", "utf8").matchAll(/^\s+(\w+) = (\d+),/gm)) errNames.set(Number(m[2]), m[1]);
+
+interface Call { ok: boolean; out: string; err: string; tx?: string; error?: string }
+function invoke(id: string, source: string, fn: string, args: string[], send = true): Call {
+  const r = run("stellar", ["contract", "invoke", "--id", id, "--source", source, "--network", NET, ...(send ? [] : ["--send=no"]), "--", fn, ...args]);
+  const clean = (s: string) => s.split("\n").filter((l) => l && !/local config|migrate|^ℹ️/.test(l)).join("\n");
+  const tx = /explorer\/testnet\/tx\/([0-9a-f]{64})/.exec(r.err)?.[1];
+  const e = /error: (.*)/.exec(r.err)?.[1];
+  const code = /Error\(Contract, #(\d+)\)/.exec(e ?? "")?.[1];
+  const error = e ? (code ? `${e.replace(/^transaction simulation failed: /, "")} (${errNames.get(Number(code)) ?? "?"})` : e) : undefined;
+  return { ok: r.code === 0, out: r.out.trim(), err: clean(r.err), tx, error };
+}
+const link = (tx?: string) => (tx ? `${EXPLORER}/tx/${tx}` : "(no transaction: rejected at simulation)");
+
+// ---- deploy -----------------------------------------------------------------------
+const registrarAddr = ensureIdentity(REGISTRAR);
+const attackerAddr = ensureIdentity(ATTACKER);
+say(`registrar identity ${REGISTRAR} ${registrarAddr}`);
+say(`attacker identity  ${ATTACKER} ${attackerAddr}`);
+
+if (!existsSync(`${ART}/verification_key.json`)) must(run("npx", ["ctg", "zk", "build", CIRCUIT]), "ctg zk build");
+if (!existsSync("caatinga.artifacts.json")) writeFileSync("caatinga.artifacts.json", JSON.stringify({ version: 2, project: "duplicata-zk", networks: {} }));
+must(run("npx", ["ctg", "build"]), "ctg build");
+if (process.env.DEMO_REUSE !== "1") {
+  must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"]), "ctg deploy");
+}
+const deployed = JSON.parse(readFileSync("caatinga.artifacts.json", "utf8")).networks[NET].contracts;
+const VERIFIER: string = deployed.verifier.contractId;
+const ELECTION: string = deployed.election.contractId;
+say(`verifier ${VERIFIER}`);
+say(`election ${ELECTION}`);
+say(`${EXPLORER}/contract/${VERIFIER}`);
+say(`${EXPLORER}/contract/${ELECTION}`);
+
+const params = JSON.parse(must(run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", REGISTRAR, "--network", NET, "--send=no", "--", "params"]), "params").out);
+const electionId = BigInt(params.election_id);
+say(`params: election_id=${params.election_id} registrar=${params.registrar} choices=${params.choices} nationality=${params.required_nationality} cutoff_days=${params.min_birth_cutoff_days}`);
+const vkHash = invoke(VERIFIER, REGISTRAR, "vk_hash", [], false).out.replace(/"/g, "");
+say(`verifier vk_hash ${vkHash}`);
+const pinned = JSON.parse(readFileSync(`${ART}/prove.json`, "utf8")).vkHash;
+say(`ctg prove.json vkHash ${pinned} (different hash function, same key; the on-chain hash is the Soroban layout hash)`);
+
+// ---- registrar: build the tree and post the root -----------------------------------
+// Credential 0 is the main voter; credential 4 is a second eligible holder (synthetic, used for the steady-state cost).
+const second: Credential = { secret: 777000333n, birth_days: daysSince1900(1995, 3, 3), nationality: 76n, expiry: daysSince1900(2033, 1, 1) };
+const creds = [...syntheticRegistry(), second];
+const tree = new MerkleTree(creds.map(leafOf));
+const rootHex = fr(tree.root.toString());
+say("\n[1] registrar posts the credential root");
+const setRoot = invoke(ELECTION, REGISTRAR, "set_root", ["--root", rootHex]);
+expect(setRoot.ok, `set_root accepted, tx ${link(setRoot.tx)}`);
+say(`  root ${rootHex}`);
+
+// ---- voter: proofs via ctg zk prove -------------------------------------------------
+const todayDays = BigInt(Math.floor(Date.now() / 86_400_000) + 25_567);
+const original = readFileSync(INPUT, "utf8");
+function prove(election: bigint, vote: bigint, idx = 0) {
+  const input = circuitInput(creds[idx], tree, idx, {
+    election_id: election,
+    vote,
+    min_birth_cutoff_days: BigInt(params.min_birth_cutoff_days),
+    required_nationality: BigInt(params.required_nationality),
+    today_days: todayDays,
+  });
+  writeFileSync(INPUT, JSON.stringify(input, null, 2) + "\n");
+  must(run("npx", ["ctg", "zk", "prove", CIRCUIT]), "ctg zk prove");
+  copyFileSync(`${ART}/proof.json`, `${ART}/proof.${election}.${idx}.json`);
+  const pub: string[] = JSON.parse(readFileSync(`${ART}/public.json`, "utf8"));
+  return { proof: proofArg(`${ART}/proof.${election}.${idx}.json`), sigs: pub.map(fr) };
+}
+const sigsArg = (s: string[]) => JSON.stringify(s);
+let good: ReturnType<typeof prove>, other: ReturnType<typeof prove>, voter2: ReturnType<typeof prove>;
+try {
+  say("\n[2] voter generates proofs with `ctg zk prove` (credential 0, synthetic)");
+  good = prove(electionId, 1n);
+  other = prove(electionId + 1n, 1n);
+  voter2 = prove(electionId, 0n, 4);
+} finally {
+  writeFileSync(INPUT, original);
+}
+say(`  proof for election ${electionId}, ${good.sigs.length} public signals`);
+
+// ---- negative cases (nothing has been voted yet, so the nullifier check does not mask the proof check) ----
+say("\n[3] negative cases");
+const vote = (who: string, proof: string, sigs: string[], send = true) => invoke(ELECTION, who, "cast_vote", ["--proof", proof, "--public_signals", sigsArg(sigs)], send);
+
+const tampered = [...good.sigs];
+tampered[3] = fr("0"); // vote 1 -> 0, still a valid choice
+let r = vote(REGISTRAR, good.proof, tampered);
+say(`  tampered public signal (vote 1 -> 0): ${r.error}`);
+expect(!r.ok && /Contract, #15/.test(r.error ?? ""), "tampered signal rejected with InvalidProof (#15)");
+
+r = vote(REGISTRAR, other.proof, other.sigs);
+say(`  proof made for election ${electionId + 1n}, submitted as is: ${r.error}`);
+expect(!r.ok && /Contract, #9/.test(r.error ?? ""), "other-election proof rejected with ElectionIdMismatch (#9)");
+
+const relabeled = [...other.sigs];
+relabeled[2] = good.sigs[2];
+r = vote(REGISTRAR, other.proof, relabeled);
+say(`  same proof with the election id relabeled to ${electionId}: ${r.error}`);
+expect(!r.ok && /Contract, #15/.test(r.error ?? ""), "relabeled other-election proof rejected with InvalidProof (#15)");
+
+// non-registrar set_root: the transaction is built for the attacker as source and simulated by the RPC
+// in ENFORCING auth mode (no recorded authorization), which is what the network does on submission.
+const built = run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", ATTACKER, "--network", NET, "--build-only", "--", "set_root", "--root", fr("999")]);
+const txXdr = must(built, "build set_root as attacker").out.trim();
+const rpc = async (method: string, p: unknown) => (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: p }) })).json()) as any;
+const forged = await rpc("simulateTransaction", { transaction: txXdr, authMode: "enforce" });
+const forgedErr: string = forged.result?.error ?? JSON.stringify(forged.error ?? forged.result);
+const forgedCode = /Error\((Auth|Contract), [^)]*\)/.exec(forgedErr)?.[0];
+say(`  set_root by ${ATTACKER} (not the registrar): ${forgedCode ?? forgedErr.slice(0, 200)}`);
+expect(/Error\(Auth, InvalidAction\)/.test(forgedErr), "non-registrar set_root rejected with Error(Auth, InvalidAction)");
+const rootsAfter = invoke(ELECTION, REGISTRAR, "root_count", [], false).out;
+expect(rootsAfter === "1", `root_count still 1 (got ${rootsAfter})`);
+
+// ---- the valid votes, with cost measured by simulateTransaction over RPC before sending ----
+const tally = (c: number) => Number(invoke(ELECTION, REGISTRAR, "tally", ["--choice", String(c)], false).out);
+async function castAndMeasure(label: string, p: { proof: string; sigs: string[] }, choice: number) {
+  const vb = run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", REGISTRAR, "--network", NET, "--build-only", "--", "cast_vote", "--proof", p.proof, "--public_signals", sigsArg(p.sigs)]);
+  const sim = await rpc("simulateTransaction", { transaction: must(vb, "build cast_vote").out.trim() });
+  const res = xdr.SorobanTransactionData.fromXDR(sim.result.transactionData, "base64").resources();
+  say(`  ${label} simulated: instructions=${res.instructions()} writeBytes=${res.writeBytes()} readOnlyKeys=${res.footprint().readOnly().length} readWriteKeys=${res.footprint().readWrite().length} minResourceFee=${sim.result.minResourceFee} stroops`);
+  const before = tally(choice);
+  const ok = vote(REGISTRAR, p.proof, p.sigs);
+  expect(ok.ok, `${label} accepted, tx ${link(ok.tx)}`);
+  expect(tally(choice) === before + 1, `tally(${choice}) ${before} -> ${before + 1}`);
+  if (ok.tx) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const t = await rpc("getTransaction", { hash: ok.tx });
+    const fee = xdr.TransactionResult.fromXDR(t.result.resultXdr, "base64").feeCharged().toString();
+    const m = xdr.TransactionMeta.fromXDR(t.result.resultMetaXdr, "base64");
+    const sm = (m.v4 ? m.v4() : m.v3()).sorobanMeta()!;
+    const ext = sm.ext().v1();
+    say(`  ${label} on chain: ledger ${t.result.ledger}, fee charged ${fee} stroops (non-refundable resource ${ext.totalNonRefundableResourceFeeCharged()}, refundable ${ext.totalRefundableResourceFeeCharged()}, of which rent ${ext.rentFeeCharged()})`);
+  }
+}
+say("\n[4] cast_vote, voter 1 (first vote after deploy: also refreshes instance TTLs)");
+await castAndMeasure("voter 1", good, 1);
+say("\n[5] cast_vote, voter 2 (different credential and nullifier, steady state)");
+await castAndMeasure("voter 2", voter2, 0);
+
+say("\n[6] replay the same proof and nullifier");
+r = vote(REGISTRAR, good.proof, good.sigs);
+say(`  second vote, same nullifier: ${r.error}`);
+expect(!r.ok && /Contract, #14/.test(r.error ?? ""), "replayed nullifier rejected with NullifierUsed (#14)");
+expect(tally(0) === 1 && tally(1) === 1, `tally unchanged: choice 0 = ${tally(0)}, choice 1 = ${tally(1)}`);
+
+say(`\nsummary: ${failures.length === 0 ? "all checks passed" : `${failures.length} check(s) failed`}`);
+say(`verifier ${EXPLORER}/contract/${VERIFIER}`);
+say(`election ${EXPLORER}/contract/${ELECTION}`);
+process.exit(failures.length === 0 ? 0 : 1);
