@@ -64,6 +64,8 @@ Documented (`docs/zk.md`, "BN254: out of scope") but the error does not say that
 
 ## 7. Public-signal order and encoding are undocumented in the CLI output
 
+Superseded: the order below is circuit v0. Circuit v1 puts `root` first and `nullifier` second (entry 14 and `docs/circuit.md`).
+
 snarkjs puts outputs first, then public inputs in declaration order. `ctg zk prove` prints no signals; they are only in
 `.artifacts/zk/<circuit>/public.json`. For `eligible_vote` the order is
 `nullifier, root, election_id, vote, min_birth_cutoff_days, required_nationality, today_days`. `ctg zk invoke` passes them as
@@ -134,7 +136,7 @@ Template pinned 27.0.6, Poseidon parity crate 28.0.0, Caatinga last-tested 28.0.
 28.0.0. The 28 SDK deprecates `Events::publish` and `update_current_contract_wasm`; the template still uses the latter.
 ## 17. `ctg zk build` with a size-15 ptau takes about 8 minutes on Apple silicon
 
-For an 8.5k-constraint circuit the dev ceremony (`powersoftau prepare phase2` plus the Groth16 setup) dominates the build. The
+For a circuit with 3,397 non-linear constraints (8,559 wires) the dev ceremony (`powersoftau prepare phase2` plus the Groth16 setup) dominates the build. The
 ptau is cached, but a changed circuit reruns the zkey setup. Single-threaded snarkjs steps run for minutes with no progress output
 beyond the first line.
 

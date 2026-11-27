@@ -21,7 +21,10 @@ above the verifier-only simulation below.
 Instructions are 17.6% of the per-transaction limit; the election logic around the pairing check (storage, canonical
 checks, nullifier) adds about 1M instructions on top of the verifier.
 
-# Verification cost of the template verifier (Groth16, BLS12-381), historic
+# History: verification cost of the template verifier (circuit v0, superseded)
+
+Superseded. This section records the first measurement, taken before the election contract and circuit v1 existed. The
+current numbers are the `cast_vote` table above; this section is kept as the verifier-only baseline.
 
 Circuit: `circuits/eligible_vote` v0, 7 public signals, 1 private-input set (see README).
 Verifier: Caatinga `zk-starter` verifier (dynamic VK), `@caatinga/cli` 3.14.0, `soroban-sdk` 27.0.6.

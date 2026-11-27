@@ -62,13 +62,29 @@ State is never written on a failed vote: the nullifier and tally writes come aft
   of redeployment.
 - **Registrar key compromise** lets an attacker post a root of their own and vote without being eligible. There
   is no root revocation and no delay between `set_root` and use. Root history only grows (no pruning).
+- **One person, several leaves.** The nullifier is `Poseidon2(secret, election_id)`, so it stops double voting per
+  secret, not per person. Anyone who holds several leaves with several secrets can vote several times unless the
+  registrar refuses to issue more than one leaf per source document.
+- **Registrar sees the commitment.** The registrar learns `c = H(secret)` together with the full attribute tuple. If a
+  voter picks a low-entropy secret, the registrar can enumerate secrets, recompute nullifiers for a given election and
+  link votes to people. Secrets must be generated with full entropy on the voter's side.
+- **Root control.** `set_root` can be called at any time by the single registrar key, there is no delay and no
+  revocation, and every previously posted root stays valid.
+- **`election_id` is not bound to the contract address.** The proof binds the numeric id, not the deployment. A second
+  election deployment that uses the same id, the same verifier key and the same root history would accept a proof made
+  for the first one (nullifiers are tracked per deployment).
 - **Vote choice is public** (signal 3). Anonymity comes only from the anonymity set of eligible voters.
 - **Network metadata.** The submitting account and ledger timing can deanonymize a voter unless a relayer is used.
 - **Date granularity.** `today_days` is a voter-chosen value inside a three-day band around the ledger day; the
   circuit's expiry predicate is evaluated against it, so expiry is accurate to about one day.
-- **Resource limits.** One vote costs about 69M CPU instructions for the verification alone (`docs/costs.md`,
-  measured for the template verifier at 7 signals); the election adds storage writes and a cross-contract call.
-  The full transaction cost of the new contracts is not yet measured on testnet.
+- **Resource limits.** Measured on testnet (`docs/costs.md`): one `cast_vote` simulates at about 70.2M CPU
+  instructions (17.6% of the 400M per-transaction limit) with 236 write bytes, and costs 0.034 XLM in steady state. The
+  first vote after a deploy also pays rent to extend the instance TTLs of the election and the verifier, which was
+  0.24 XLM in one run and 7.65 XLM in another the same day, so budget for a range. No mainnet transaction was run.
+- **Anonymity set.** A vote is anonymous only among the leaves of the posted root that satisfy the election predicates.
+  The circuit tree has depth 10, so it holds at most 1,024 leaves (a hard cap; a larger electorate needs a deeper
+  circuit and a new verifier). The demo tree has 5 leaves, of which 2 satisfy the predicates (the others are under 18,
+  another nationality, or expired), so in the demo the effective anonymity set is 2. This is a demo size, not a privacy claim.
 - **Storage expiry.** Nullifier, root and tally entries are persistent and their TTL is extended on write. An archived
   entry must be restored before the election can read it; liveness depends on someone doing that.
 - **Out of scope:** coercion and receipt-freeness, denial of service, the circuit's Merkle membership and
