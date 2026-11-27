@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+# Rust
+target/
+# Caatinga ZK build output (proving keys, dev ceremony, witnesses)
+.artifacts/
+# Per-network deployment records and generated bindings (testnet resets invalidate IDs)
+caatinga.artifacts.json
+src/bindings/
+.DS_Store
