@@ -11,6 +11,7 @@
 # vk.json            the real verification key
 # valid1/valid2      real proofs of two eligible holders of one tree (votes 1 and 0)
 # attacker.*         a proof under a DIFFERENT key (the real zkey plus one extra contribution)
+# tests/deployed/manifest.json is rewritten at the end (circuit source hashes + fixture hashes).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -34,4 +35,6 @@ prove() { # name zkey
 prove valid1 "$art/circuit_final.zkey"
 prove valid2 "$art/circuit_final.zkey"
 prove attacker "$work/attacker.zkey"
+# Pin the circuit sources and every committed fixture in tests/deployed/manifest.json (checked in CI).
+bun "$root/scripts/circuit-manifest.ts"
 echo done

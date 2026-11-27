@@ -37,7 +37,7 @@ byte layout, the same bytes the verifier's `vk_hash()` hashes. `bun run demo:tes
 prints it next to the locally computed value and stops with an error if they differ. A unit test pins the function to the
 verifier's own test vector (`vk_hash_matches_the_known_vector_computed_off_chain` and `tests/web/vk.test.ts`).
 
-Expected hash for the current development key (`.artifacts/zk/eligible_vote/verification_key.json`):
+Expected hash for the deployed development key (committed as `tests/deployed/vk.json`, a copy of `.artifacts/zk/eligible_vote/verification_key.json` from the run that was deployed):
 
 ```text
 65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250
@@ -76,3 +76,11 @@ The demo deploys with the window opening `DEMO_OPENS_IN` seconds ahead (default 
 ledger time passes `opens_at` (proof generation runs in that interval), then votes, and finally shows that the registrar's
 own `set_root` is refused with `RootsFrozen`. `DEMO_REUSE=1` skips the deploy. The two Stellar CLI aliases (`DEMO_IDENTITY`, `DEMO_ATTACKER`) are created and funded by
 friendbot when missing; keys stay in the Stellar CLI's local config.
+
+## Fixture manifest
+
+`tests/deployed/manifest.json` records the SHA-256 of the circuit sources (`circuits/eligible_vote/main.circom`,
+`circuits/lib/poseidon_bls12381.circom`) and of every committed fixture. `bun scripts/circuit-manifest.ts --check` (CI, and
+`tests/web/deployed.test.ts`) fails when a source or fixture changed without regenerating. After a circuit change, rebuild
+(`npx ctg zk build eligible_vote`), run `tests/attack-matrix/fixtures/gen.sh` (it rewrites the manifest) and, if you redeploy,
+refresh `tests/deployed/` from the new `.artifacts/zk/eligible_vote` output and run `bun scripts/circuit-manifest.ts`.
