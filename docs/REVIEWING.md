@@ -1,0 +1,125 @@
+# Reviewing Sigilo: claims and the evidence for each
+
+Every substantive claim in the README, the threat model and the web docs, mapped to where it is true, a command that checks it, and the result.
+Commit under review: see `git log -1`. Runs below were made on 2026-11-27 on macOS (Apple silicon), Rust 1.99.1, bun 1.4.5 and 1.3.14, Node 22, with a fresh `npx ctg zk build eligible_vote`.
+
+Status values:
+
+- **CI**: a step in `.github/workflows/ci.yml` runs it on every push and pull request. CI covers: fmt and clippy for five crates, tests for four of them (not `tests/template-verifier`), WASM build and size, `bun scripts/circuit-manifest.ts --check`, and `bun test registrar` after a real circuit build. It does not run `bun test tests/web`, `tsc`, or the diagram check.
+- **Local**: run by the reviewer of this guide, output recorded here.
+- **Not verified**: no command or run backed it in this pass; the note says why.
+
+Test counts are deliberately not written down; "pass" means the runner reports 0 failed.
+
+## 1. Quick reproduction
+
+```sh
+bun install --frozen-lockfile
+for m in contracts/verifier contracts/election tests/attack-matrix tests/poseidon-host tests/template-verifier; do
+  cargo +1.99.1 test --manifest-path "$m/Cargo.toml"
+done
+bun test registrar && bun scripts/circuit-manifest.ts --check
+```
+
+Optional full path (circuit build, browser-library tests): see [AGENTS.md](../AGENTS.md).
+
+## 2. Claim to evidence
+
+| # | Claim | Where it is true | Command or link that checks it | Expected result | Status |
+|---|---|---|---|---|---|
+| 1 | The circuit is original and proves Poseidon Merkle membership at depth 10 | `circuits/eligible_vote/main.circom:42` (template), `:117` (`EligibleVote(10, 3)`), `:101-108` (levels); `docs/circuit.md` | `bun test registrar` after `npx ctg zk build eligible_vote` | `registrar/circuit.test.ts` runs (no skip) and 0 fail: valid input proves and verifies, tampered inputs fail | CI (real build) and Local (full suite passed, no skips) |
+| 2 | Nullifier is `Poseidon2(secret, election_id)` | `main.circom:110-114`; `registrar/poseidon.ts` | `bun test registrar`; `tests/web` Poseidon parity; `(cd tests/poseidon-host && cargo test)` for parity with the Soroban host | pass | CI (registrar, poseidon-host) and Local (all three) |
+| 3 | Age, nationality and expiry predicates with sound range checks | `main.circom:62-83`: 32-bit `Num2Bits`, `LessEqThan(33)` at `:71-74`, `LessThan(33)` at `:77-80`, nationality at `:83` | `bun test registrar` (boundary tests: birth exactly on the cutoff, expiry equal to today fails) | pass | CI and Local |
+| 4 | Constraint size "3,397 non-linear" | `docs/circuit.md`, README | `node ~/.caatinga/zk-tools/snarkjs-0.7.5/node_modules/snarkjs/build/cli.cjs r1cs info .artifacts/zk/eligible_vote/main.r1cs` | total constraints 8551 = 3,397 non-linear + 5,154 linear (the tool prints only the total) | Local (total matches the documented sum; the split itself is printed by circom at compile time and was not re-read) |
+| 5 | Exactly 7 public signals in the order root, nullifier, election_id, vote, min_birth_cutoff_days, required_nationality, today_days | `main.circom:117`; `contracts/election/src/lib.rs:35-42` (`SIG_*`); `docs/circuit.md` | `bun test registrar` (asserts order against `public.json`); `tests/web/deployed.test.ts`; `cat tests/deployed/public.json` (7 values, index 2 is `7`, index 5 is `76`) | pass | CI and Local |
+| 6 | Verifier rejects non-canonical public signals (value >= r) | `contracts/verifier/src/lib.rs:36-48` (`FR_MODULUS_BE`, `is_canonical_fr`), used at `:148`; election `contracts/election/src/lib.rs:400` and `:324-328` | `cargo test --manifest-path contracts/verifier/Cargo.toml` (`rejects_a_non_canonical_alias_of_a_valid_signal` `test.rs:69`, `rejects_the_modulus_and_treats_r_minus_one_as_canonical` `:81`); attack matrix `non_canonical_nullifier_alias_cannot_bypass_the_double_vote_check` `matrix.rs:319`, `every_signal_position_is_range_checked` `:333` | pass | CI and Local |
+| 7 | Verifier is immutable: key is a constructor argument, no setter, no admin, no upgrade | `contracts/verifier/src/lib.rs:94` (`__constructor`) is the only writer of the key; public entrypoints are `signal_count`, `vk_hash`, `verify_proof` | `grep -n "pub fn" contracts/verifier/src/lib.rs`; `grep -n "upgrade\|set_vk\|admin" contracts/verifier/src/lib.rs` (only the doc comment at `:6` matches); test `wrong_vk_proof_is_rejected_by_the_pinned_verifier` `matrix.rs:399` | four public functions; no match besides the comment; test passes | CI (test) and Local (grep, test) |
+| 8 | Election pins one verifier: constructor requires 7 signals and the expected key hash | `contracts/election/src/lib.rs:205-209` (`VerifierSignalCountMismatch` 17, `VerifierKeyMismatch` 18) | election tests `constructor_requires_a_verifier_with_seven_signals` `test.rs:343`, `constructor_requires_the_expected_vk_hash` `:355`; matrix `election_refuses_a_verifier_with_the_wrong_key` `:623`, `..._wrong_signal_count` `:639` | pass | CI and Local |
+| 9 | Root history: old roots stay valid, history only grows | `contracts/election/src/lib.rs:267-300` (`set_root`, `RootAt`, `KnownRoot`) | matrix `root_history_keeps_old_roots_valid` `matrix.rs:192` | pass | CI and Local |
+| 10 | Roots freeze at `opens_at`; only the registrar can post | `lib.rs:267-272` (`require_auth`, then `timestamp >= opens_at` gives `RootsFrozen` 19) | election test `set_root_is_accepted_up_to_the_last_second_before_opens_at_and_frozen_from_opens_at` `test.rs:280`; matrix `roots_are_frozen_once_voting_opens` `:669`, `set_root_requires_the_registrar` `:464`; live: `docs/testnet-transcript.md` section 3 | pass; transcript shows `Error(Contract, #19) (RootsFrozen)` | CI, Local (tests), recorded on testnet |
+| 11 | Nullifier set: a nullifier counts once, a failed vote writes nothing | `lib.rs:358-360` check, writes after the verifier call at `:373-380` | election tests `a_nullifier_is_recorded_once_and_the_replay_changes_nothing` `test.rs:194`, `a_rejected_proof_leaves_no_nullifier_and_no_tally` `:221`; matrix `nullifier_reuse_is_rejected` `:310` | pass | CI and Local |
+| 12 | Tally per choice, choice below `choices` | `lib.rs:346-349`, `:375-378` | matrix `valid_proof_is_accepted_and_recorded` `:156`, `two_distinct_voters_both_count` `:166` | pass | CI and Local |
+| 13 | Date rule: `today_days` must be in `[ledger_day, ledger_day + 1]`, `ledger_day = ledger_time / 86400 + 25567` | `lib.rs:350-354`, constants `:45` and `:51` | election test `today_days_must_be_the_ledger_day_or_the_next_one` `test.rs:494`; matrix `the_date_signal_follows_ledger_time` `:528` | pass | CI and Local |
+| 14 | Voting window: before `opens_at` is `VotingNotOpen`, at or after `closes_at` is `VotingClosed` | `lib.rs:312-316` | election test `voting_window_is_open_at_opens_at_and_closed_at_closes_at` `test.rs:173`; matrix `votes_outside_the_window_are_rejected` `:515` | pass | CI and Local |
+| 15 | Attack matrix (24 cases in `tests/attack-matrix/src/matrix.rs`, real proofs, fixtures committed) | the list in section 3 | `cargo +1.99.1 test --manifest-path tests/attack-matrix/Cargo.toml` | `test result: ok`, 0 failed | CI and Local |
+| 16 | The unpinned template verifier accepts the attacker-key proof and the alias (negative control), the hardened one does not | `tests/template-verifier`; matrix `negative_control_*` `:353`, `:419` | `cargo +1.99.1 test --manifest-path tests/template-verifier/Cargo.toml`; matrix tests | pass | CI for the matrix tests; Local for `template-verifier` (CI runs fmt and clippy there but not its tests) |
+| 17 | Fixtures match the circuit sources | `tests/deployed/manifest.json` | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` | CI and Local |
+| 18 | Committed deployed key hashes to `65b73b7f...0250` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it but is not in CI |
+| 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB` (read-only, no key) | `vk_hash()` `65b73b7f...0250 [MATCH]`, `signal_count()` 7, `current_root()` `537e443a...`, registrar `GCHSJ2ZP...` | Local on 2026-11-27. The WASM hash check was not done: no local build to compare (see section 5) |
+| 20 | Testnet transcript 1 is real (`docs/testnet-transcript.md`) | transaction hashes in that file | `curl -s https://horizon-testnet.stellar.org/transactions/<hash>` | see section 4 | Local (all 3 transaction hashes in that file are successful on Horizon) |
+| 21 | Testnet transcript 2, anonymous vote (`docs/testnet-transcript-anonymous.md`): source account is a throwaway, not the registrar | same | Horizon for cast tx `bacb7559...` and `set_root` tx `41dc06ec...` | cast source `GAOC4JF7...` (ephemeral), `set_root` source `GBYT4WHR...` (registrar), different | Local |
+| 22 | Anonymous submission code: fresh key, friendbot funding with backoff, no resend on contract rejection | `src/lib/anon.ts`; `docs/web.md` "Anonymous submission" | `bun test tests/web/anon.test.ts` (mocked network) | pass | Local (bun 1.3.14); the live path is the e2e transcript above. The browser UI itself and Freighter are Not verified, as `docs/web.md` already says |
+| 23 | What stays linkable: funding transaction, timing, network metadata, public vote and nullifier | `docs/web.md` "What this hides and what it does not"; `docs/threat-model.md` "Submission metadata" | Horizon: the transaction source of `bacb7559...` is the funded one-time account and its funding is a public earlier transaction | consistent | Local for the source account; the rest is a design statement, not testable by command |
+| 24 | Auditor page `#audit`: checks tally, total, unique, used, range, key hash, roots | `src/lib/audit.ts`, `src/lib/auditChain.ts`, `src/lib/eventPaging.ts`; `docs/web.md` "Auditor page" | `bun test tests/web/audit.test.ts`; run log in `docs/testnet-transcript-anonymous.md` ("Auditor") | pure checks pass; transcript lists every check as PASS | Local (unit tests); the live run is recorded, not re-run. The page was not driven in a browser here |
+| 25 | Attack lab `#lab`: simulates each attack against a live testnet election, nothing is submitted; recorded fallback labelled "Recorded run, not live" | `src/lib/lab.ts` (12 attack cases `:60-169` plus a control `:181`), `src/lib/lab.recording.json`, `src/lib/lab.target.json`; `docs/web.md` "Attack lab" | `bun test tests/web/lab.test.ts`; inspect `lab.recording.json` rows; `curl https://api.stellar.expert/explorer/testnet/contract/<lab election>` | catalog and attack construction pass; every recorded row has verdict `pass`; the lab election exists on testnet; its replay vote tx `c6ca59c6...` is successful on Horizon | Local. Live proving in the lab needs the zkey of the lab's build (`vkHash` `4a874ccc...` in `lab.target.json`), which a fresh build does not reproduce, so `scripts/record-attack-lab.ts` was not re-run. The page itself was not driven in a browser |
+| 26 | Cost per vote: about 70.2M CPU instructions (17.6% of 400M), 0.035 XLM steady state, first vote higher because of rent | `docs/costs.md` | Horizon `fee_charged` of the two cast transactions in transcript 1 | voter 1 `2434625`, voter 2 `346616` stroops, equal to the doc (0.0347 XLM) | Local for fees. The 70.2M instruction figure is a simulation recorded in the transcript and was not re-simulated |
+| 27 | Registrar is trusted for eligibility, uses synthetic data, refuses expired documents | `registrar/credential.ts:5`, `registrar/issue.ts:129`; `docs/registrar.md` | `bun test registrar` | pass | CI and Local |
+| 28 | Setup is a single-party development ceremony; whoever holds its toxic waste can forge proofs | `docs/threat-model.md` "Trusted"; `docs/circuit.md` | `npx ctg zk build eligible_vote` prints the warning "Single-party development trusted setup"; `cat .artifacts/zk/eligible_vote/ceremony.json` gives `"type": "dev-single-party"` | as stated | Local. The forging consequence is cryptographic background, not tested here |
+| 29 | Contracts fit Soroban limits | CI step "WASM size report" | CI summary | each WASM under 131072 bytes | CI only |
+| 30 | Types and diagrams are consistent | `tsconfig.json`, `docs/diagrams/build.py` | `bunx tsc --noEmit`; `python3 docs/diagrams/build.py --check` | no output; `diagrams are up to date` | Local; not in CI |
+
+## 3. Attack matrix cases (`tests/attack-matrix/src/matrix.rs`)
+
+Accepted paths: `valid_proof_is_accepted_and_recorded` (156), `two_distinct_voters_both_count` (166), `set_root_and_vote_emit_events` (174), `root_history_keeps_old_roots_valid` (192).
+Rejected inputs: `garbled_proof_points_are_rejected_with_an_error` (208), `tampered_signals_fail_the_proof_and_record_nothing` (236), `signals_that_disagree_with_the_election_fail_before_the_proof` (264), `a_proof_for_one_election_does_not_replay_in_another` (292), `nullifier_reuse_is_rejected` (310), `non_canonical_nullifier_alias_cannot_bypass_the_double_vote_check` (319), `every_signal_position_is_range_checked` (333).
+Key pinning: `wrong_vk_proof_is_rejected_by_the_pinned_verifier` (399), `the_pinned_key_is_identifiable_on_chain` (452), plus negative controls `negative_control_template_verifier_accepts_the_alias` (353) and `negative_control_template_accepts_a_proof_under_an_attacker_supplied_vk` (419).
+Roots and time: `set_root_requires_the_registrar` (464), `set_root_rejects_a_non_canonical_root` (503), `votes_outside_the_window_are_rejected` (515), `the_date_signal_follows_ledger_time` (528), `roots_are_frozen_once_voting_opens` (669).
+Deployment: `constructor_rejects_bad_parameters` (573), `election_deploys_against_the_verifier_whose_hash_it_expects` (615), `election_refuses_a_verifier_with_the_wrong_key` (623), `election_refuses_a_verifier_with_the_wrong_signal_count` (639).
+
+## 4. Testnet spot checks
+
+Horizon queried on 2026-11-27 (`https://horizon-testnet.stellar.org/transactions/<hash>`), all HTTP 200 and `successful: true`:
+
+| Transcript | Transaction | Ledger | Source account | Fee charged | Matches the transcript |
+|---|---|---|---|---|---|
+| 1, `set_root` | `5588e74c...a894120a` | 5948764 | `GCHSJ2ZP...` (registrar) | 1063764 | yes (registrar identity) |
+| 1, voter 1 `cast_vote` | `4e7e5158...ad003fd` | 5948782 | `GCHSJ2ZP...` | 2434625 | yes: ledger 5948782 and fee 2434625 as in the transcript |
+| 1, voter 2 `cast_vote` | `38bcc454...4907b2ad` | 5948785 | `GCHSJ2ZP...` | 346616 | yes: ledger and fee |
+| 2, anonymous `cast_vote` | `bacb7559...b99d66bdfd` | 5956550 | `GAOC4JF7...` (one-time account) | 2498987 | yes: ledger and fee |
+| 2, `set_root` | `41dc06ec...31fb5395b` | 5956520 | `GBYT4WHR...` (registrar) | 1091286 | source is the registrar, as stated |
+
+The rejected calls in the transcripts (`InvalidProof`, `ElectionIdMismatch`, `Error(Auth, InvalidAction)`, `RootsFrozen`, `NullifierUsed`) are simulations, so they have no transaction hash and cannot be checked on Horizon; the transcripts say so. They are covered by the attack matrix and, for the lab, by the recorded run.
+
+## 5. Not implemented, and not verified
+
+Not implemented (also in README "Limitations"; the code only mentions them as disclaimers, for example `registrar/mrz.ts:3`):
+
+- NFC reading of a document chip. The registrar consumes already-extracted fields.
+- Passive authentication of a document signature (SOD) on chain or in the registrar.
+- A multi-party trusted setup ceremony. The setup is one development contribution.
+- A fee-bump relayer for production anonymous submission (design only in `docs/web.md`).
+- Any mainnet deployment. No mainnet transaction was run.
+- Per-person uniqueness beyond the registrar's discipline (the nullifier is per secret).
+- An audit. The contracts are tested, not audited.
+
+Not verified in this pass:
+
+- Verifier and election WASM hashes of the deployed contracts against a local build. `scripts/audit-election.ts` prints them, but there was no local `stellar contract build` output to pass, and WASM is only byte-identical under the CI toolchain.
+- Browser UI behaviour (voter flow, `#lab`, `#audit`, Freighter). The library code behind them is tested; the pages were not driven.
+- The simulated CPU instruction figure (70.2M) and the rent range (0.24 to 7.65 XLM), which depend on network state at the time.
+- Rejected-call transcript lines, which are simulations without transaction hashes.
+
+## 6. Findings from this pass
+
+- The README "10-minute path" listed per-crate expected test counts, and the election count was stale. These were removed; run the crates and read `test result: ok`.
+- CI does not run `tests/template-verifier` tests, `bun test tests/web`, `tsc` or the diagram check; they were run locally and pass.
+- The proof committed in `tests/deployed` is the default `ctg zk prove` demo input (`today_days` 46355, which is 2026-12-01), not one of the votes cast on testnet. It verifies under the deployed key; it was never submitted.
+- `bun test tests/web` with `public/zk` present fails two tests on bun 1.4.5 and passes on bun 1.3.14. Root cause and workaround are in [AGENTS.md](../AGENTS.md#build-and-test-commands). A failing witness in `snarkjs.wtns.calculate` leaves its file handle open; the failure is reported on whichever test is running when the handle is garbage collected.
+- `registrar/circuit.test.ts` skips when the zkey is older than the circuit sources (by file modification time). A checkout newer than an old build skips silently with a message; rebuild to run it.
+
+## 7. Local command log (2026-11-27)
+
+| Command | Result |
+|---|---|
+| `cargo +1.99.1 fmt --check`, `clippy --all-targets -D warnings`, `test` per crate, after `cargo clean` of that crate, `CARGO_TARGET_DIR` set to a scratch directory | all five crates: fmt clean, clippy clean, `test result: ok` with 0 failed |
+| `bun test registrar` without circuit build | 0 fail; `circuit.test.ts` skipped with the message "no build output in .artifacts/zk/eligible_vote" |
+| `npx ctg zk build eligible_vote`, `npx ctg zk prove eligible_vote` | built in about one minute with the powers-of-tau file cached |
+| `bun test registrar` with the build | 0 fail, no skips |
+| `bun run web:artifacts`, `bun test tests/web` on bun 1.4.5 | 2 fail (FileHandle error), rest pass |
+| `npx bun@1.3.14 test tests/web` | 0 fail |
+| `bun test tests/web` without `public/zk` | 0 fail; real-witness tests skipped |
+| `bunx tsc --noEmit` | no output |
+| `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` |
+| `python3 docs/diagrams/build.py --check` | `diagrams are up to date` |
+| `snarkjs groth16 verify tests/deployed/...` | `OK!` |
+| `bun scripts/audit-election.ts CAFYOFJG...` | `vk_hash()` MATCH, `signal_count()` 7 |
