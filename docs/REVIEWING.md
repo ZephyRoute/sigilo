@@ -5,7 +5,7 @@ Commit under review: see `git log -1`. Runs below were made on 2026-11-27 on mac
 
 Status values:
 
-- **CI**: a step in `.github/workflows/ci.yml` runs it on every push and pull request. CI covers: fmt and clippy for five crates, tests for four of them (not `tests/template-verifier`), WASM build and size, `bun scripts/circuit-manifest.ts --check`, and `bun test registrar` after a real circuit build. It does not run `bun test tests/web`, `tsc`, or the diagram check.
+- **CI**: a step in `.github/workflows/ci.yml` runs it on every push and pull request. CI covers: fmt, clippy and tests for five crates, WASM build and size, `bun scripts/circuit-manifest.ts --check`, `bun test registrar` after a real circuit build, and a web job (`tsc`, `bun test tests/web`, `bun run build`, `python3 docs/diagrams/build.py --check`).
 - **Local**: run by the reviewer of this guide, output recorded here.
 - **Not verified**: no command or run backed it in this pass; the note says why.
 
@@ -42,7 +42,7 @@ Optional full path (circuit build, browser-library tests): see [AGENTS.md](../AG
 | 13 | Date rule: `today_days` must be in `[ledger_day, ledger_day + 1]`, `ledger_day = ledger_time / 86400 + 25567` | `lib.rs:350-354`, constants `:45` and `:51` | election test `today_days_must_be_the_ledger_day_or_the_next_one` `test.rs:494`; matrix `the_date_signal_follows_ledger_time` `:528` | pass | CI and Local |
 | 14 | Voting window: before `opens_at` is `VotingNotOpen`, at or after `closes_at` is `VotingClosed` | `lib.rs:312-316` | election test `voting_window_is_open_at_opens_at_and_closed_at_closes_at` `test.rs:173`; matrix `votes_outside_the_window_are_rejected` `:515` | pass | CI and Local |
 | 15 | Attack matrix (24 cases in `tests/attack-matrix/src/matrix.rs`, real proofs, fixtures committed) | the list in section 3 | `cargo +1.99.1 test --manifest-path tests/attack-matrix/Cargo.toml` | `test result: ok`, 0 failed | CI and Local |
-| 16 | The unpinned template verifier accepts the attacker-key proof and the alias (negative control), the hardened one does not | `tests/template-verifier`; matrix `negative_control_*` `:353`, `:419` | `cargo +1.99.1 test --manifest-path tests/template-verifier/Cargo.toml`; matrix tests | pass | CI for the matrix tests; Local for `template-verifier` (CI runs fmt and clippy there but not its tests) |
+| 16 | The unpinned template verifier accepts the attacker-key proof and the alias (negative control), the hardened one does not | `tests/template-verifier`; matrix `negative_control_*` `:353`, `:419` | `cargo +1.99.1 test --manifest-path tests/template-verifier/Cargo.toml`; matrix tests | pass | CI |
 | 17 | Fixtures match the circuit sources | `tests/deployed/manifest.json` | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` | CI and Local |
 | 18 | Committed deployed key hashes to `65b73b7f...0250` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it but is not in CI |
 | 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB` (read-only, no key) | `vk_hash()` `65b73b7f...0250 [MATCH]`, `signal_count()` 7, `current_root()` `537e443a...`, registrar `GCHSJ2ZP...` | Local on 2026-11-27. The WASM hash check was not done: no local build to compare (see section 5) |
@@ -102,7 +102,6 @@ Not verified in this pass:
 ## 6. Findings from this pass
 
 - The README "10-minute path" listed per-crate expected test counts, and the election count was stale. These were removed; run the crates and read `test result: ok`.
-- CI does not run `tests/template-verifier` tests, `bun test tests/web`, `tsc` or the diagram check; they were run locally and pass.
 - The proof committed in `tests/deployed` is the default `ctg zk prove` demo input (`today_days` 46355, which is 2026-12-01), not one of the votes cast on testnet. It verifies under the deployed key; it was never submitted.
 - `bun test tests/web` with `public/zk` present fails two tests on bun 1.4.5 and passes on bun 1.3.14. Root cause and workaround are in [AGENTS.md](../AGENTS.md#build-and-test-commands). A failing witness in `snarkjs.wtns.calculate` leaves its file handle open; the failure is reported on whichever test is running when the handle is garbage collected.
 - `registrar/circuit.test.ts` skips when the zkey is older than the circuit sources (by file modification time). A checkout newer than an old build skips silently with a message; rebuild to run it.
