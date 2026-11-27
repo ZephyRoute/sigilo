@@ -1,0 +1,12 @@
+{
+  "secret": "123456789",
+  "birth_days": "30000",
+  "nationality": "76",
+  "expiry_days": "50000",
+  "root": "1",
+  "election_id": "7",
+  "vote": "1",
+  "min_birth_cutoff_days": "33000",
+  "required_nationality": "76",
+  "today_days": "46000"
+}
