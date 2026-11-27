@@ -11,8 +11,8 @@ import { poseidon2 as registrarPoseidon2 } from "../../registrar/poseidon.ts";
 import { proofArg } from "../../scripts/vk.ts";
 import { buildRegistry } from "../../scripts/gen-web-fixture.ts";
 
-const ID = "CCECXONFXKXMA3UHTE66HDPNRY5Y756KWPUAGLIWI2X67CR7HE5YCSB2";
-const ID2 = "CCQOENY7WOWBGETZOMKEQ3JP6BKZG2OA5WB3AITJSLWFDFLK367LCMXE";
+const ID = "CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB";
+const ID2 = "CAFHPWRN25CKRNPTXKUVI2RBGCAAV7XRJV5FFIU24Z55AA7VY4TROUFC";
 
 describe("error mapping", () => {
   test("contract errors carry code, name and the exact host token", () => {

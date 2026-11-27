@@ -31,7 +31,7 @@ The zkey is never committed.
 
 `bun run web:fixture` regenerates `src/lib/registry.generated.json` (the five synthetic holders of `scripts/demo-testnet.ts`, with
 their Merkle paths) and `src/lib/poseidon-t3.generated.json` (constants for the browser nullifier hash). The registrar must have
-posted the registry root (`0x5d8e4c95...1546c`, printed by the script) with `set_root`; the Eligibility step shows when it differs.
+posted the registry root (`0x537e443a...f32d02`, printed by the script) with `set_root`; the Eligibility step shows when it differs.
 Holders 0 and 4 meet the demo election's rules. The demo run already spent their nullifiers, so a fresh vote needs a fresh election
 (redeploy and post the root), while the replay attack needs a credential that has voted.
 

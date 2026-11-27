@@ -28,7 +28,7 @@ done
 ```
 
 The attack matrix and verifier tests use proofs and keys committed under `tests/attack-matrix/fixtures`, so nothing is compiled
-from the circuit. Expected: verifier 8, election 5, attack matrix 20, Poseidon host parity 1, template verifier 6 passing.
+from the circuit. Expected: verifier 9, election 8, attack matrix 24, Poseidon host parity 1, template verifier 6 passing.
 
 ## Full path (compile the circuit, prove, deploy)
 
@@ -98,9 +98,9 @@ required_nationality, today_days]`. Dates are days since 1900-01-01.
 | Circuit | `circuits/eligible_vote` | v1: Poseidon Merkle membership (depth 10, at most 1,024 leaves), nullifier, predicates; 3,397 non-linear constraints |
 | Poseidon | `circuits/lib` | Poseidon over the BLS12-381 scalar field; parity test against the Soroban host function in `tests/poseidon-host` |
 | Verifier | `contracts/verifier` | Verification key is a constructor argument; no setter, no admin, no upgrade; signals checked canonical |
-| Election | `contracts/election` | Pins one verifier and one registrar at construction; root history; nullifier set; tally; events |
+| Election | `contracts/election` | Pins one verifier (7 signals, expected key hash, checked in the constructor) and one registrar; roots only before `opens_at`, no removal; root history; nullifier set; tally; events |
 | Registrar | `registrar/` | Credential model, Poseidon, Merkle tree, witness input (bun tests) |
-| Attack matrix | `tests/attack-matrix` | 20 tests with real proofs from the v1 circuit, plus the template verifier as a negative control |
+| Attack matrix | `tests/attack-matrix` | 24 tests with real proofs from the v1 circuit, plus the template verifier as a negative control |
 
 | Implemented | Not implemented today |
 |---|---|
@@ -118,12 +118,15 @@ From the last run of `bun run demo:testnet` (2026-11-27). Testnet resets invalid
 
 | Contract | ID |
 |---|---|
-| verifier | [`CCQOENY7WOWBGETZOMKEQ3JP6BKZG2OA5WB3AITJSLWFDFLK367LCMXE`](https://stellar.expert/explorer/testnet/contract/CCQOENY7WOWBGETZOMKEQ3JP6BKZG2OA5WB3AITJSLWFDFLK367LCMXE) |
-| election | [`CCECXONFXKXMA3UHTE66HDPNRY5Y756KWPUAGLIWI2X67CR7HE5YCSB2`](https://stellar.expert/explorer/testnet/contract/CCECXONFXKXMA3UHTE66HDPNRY5Y756KWPUAGLIWI2X67CR7HE5YCSB2) |
+| verifier | [`CAFHPWRN25CKRNPTXKUVI2RBGCAAV7XRJV5FFIU24Z55AA7VY4TROUFC`](https://stellar.expert/explorer/testnet/contract/CAFHPWRN25CKRNPTXKUVI2RBGCAAV7XRJV5FFIU24Z55AA7VY4TROUFC) |
+| election | [`CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB`](https://stellar.expert/explorer/testnet/contract/CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB) |
+
+Verifier key hash on chain (`vk_hash()`), equal to the hash computed from `verification_key.json` by `scripts/vk.ts`:
+`65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250` (per trusted setup, see `docs/deploy.md`).
 
 The full transcript, with transaction hashes, links and the exact error of every rejected call, is in
 [`docs/testnet-transcript.md`](docs/testnet-transcript.md). Measured `cast_vote`: about 70.2M CPU instructions (17.6% of the
-400M limit) and 0.034 XLM in steady state (`docs/costs.md`).
+400M limit) and 0.035 XLM in steady state (`docs/costs.md`).
 
 ## More checks
 
@@ -147,12 +150,15 @@ A run that already voted has spent its nullifiers; `DEMO_REUSE=1` (with `DEMO_ID
 `-3`) reuses those identities and the deployment in `caatinga.artifacts.json`, which is only useful to resume a run that failed before the votes. It then builds and deploys the verifier and the
 election with `ctg deploy` (the verification key is passed as a JSON constructor argument, see `docs/deploy.md`), and runs:
 
-1. the registrar posts the credential-tree root with `set_root`;
-2. a voter generates real proofs with `ctg zk prove`;
-3. rejected: a tampered public signal (`InvalidProof`), a proof made for another election (`ElectionIdMismatch`, and `InvalidProof` when
-   the election id is relabeled), `set_root` by a non-registrar (`Error(Auth, InvalidAction)`);
-4. two valid votes are accepted and the tally increments; their simulated and charged fees are printed;
-5. rejected: the same nullifier again (`NullifierUsed`).
+1. the election constructor checks the verifier (7 signals, expected key hash); the demo compares the on-chain `vk_hash()` with the hash
+   computed from `verification_key.json` and stops on a mismatch;
+2. the registrar posts the credential-tree root with `set_root` before the voting window opens (roots freeze at `opens_at`);
+3. a voter generates real proofs with `ctg zk prove`, and the demo waits for the window;
+4. rejected: a tampered public signal (`InvalidProof`), a proof made for another election (`ElectionIdMismatch`, and `InvalidProof` when
+   the election id is relabeled), `set_root` by a non-registrar (`Error(Auth, InvalidAction)`), `set_root` by the registrar after the window
+   opened (`RootsFrozen`);
+5. two valid votes are accepted and the tally increments; their simulated and charged fees are printed;
+6. rejected: the same nullifier again (`NullifierUsed`).
 
 The manual workflow `.github/workflows/testnet-e2e.yml` runs the same script with identities generated in the runner and no repository secrets.
 
@@ -165,7 +171,7 @@ state from before the reset.
 
 ### Cost and anonymity set
 
-A vote costs about 70.2M CPU instructions (17.6% of the 400M limit) and 0.034 XLM in steady state. The first vote after a deploy also
+A vote costs about 70.2M CPU instructions (17.6% of the 400M limit) and 0.035 XLM in steady state. The first vote after a deploy also
 pays rent to extend the instance TTLs: 0.24 XLM in one measured run and 7.65 XLM in another the same day, so expect a range of
 roughly 0.2 to 8 XLM on testnet (`docs/costs.md`, friction log 23). The demo tree has 5 leaves, of which 2 meet the election
 predicates, so the effective anonymity set in the demo is 2. The circuit depth is 10, a cap of 1,024 leaves (`docs/threat-model.md`).

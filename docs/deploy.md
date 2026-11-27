@@ -19,8 +19,39 @@ byte layout documented in `contracts/verifier/src/lib.rs` (G1 `X||Y`, G2 `X.c1||
 --embed-vk` is NOT used: it writes `contracts/verifier/src/vk.rs` for the template's `verify_proof_embedded`, which the
 hardened verifier does not have (friction log 19).
 
-The election takes `registrar` and `verifier` in its own constructor, so no post-deploy wiring and no setter exist.
-`dependsOn: ["verifier"]` plus the `${contracts.verifier.contractId}` placeholder deploys the verifier first.
+The election takes `registrar`, `verifier` and `expected_vk_hash` in its own constructor, so no post-deploy wiring and no
+setter exist. `dependsOn: ["verifier"]` plus the `${contracts.verifier.contractId}` placeholder deploys the verifier first.
+
+The election constructor calls the verifier once and refuses to deploy unless:
+
+- `verifier.signal_count()` is 7, else `VerifierSignalCountMismatch` (error 17);
+- `verifier.vk_hash()` equals `expected_vk_hash`, else `VerifierKeyMismatch` (error 18).
+
+`caatinga.config.ts` passes `expected_vk_hash` from `scripts/vk.ts` (`vkHash`), computed from the same
+`verification_key.json` that produced the verifier's key argument.
+
+## Verifying the pinned key
+
+`vkHash()` in `scripts/vk.ts` is the SHA-256 of `alpha || beta || gamma || delta || ic[0] || ... || ic[n]` in the Soroban
+byte layout, the same bytes the verifier's `vk_hash()` hashes. `bun run demo:testnet` fetches the on-chain `vk_hash()`,
+prints it next to the locally computed value and stops with an error if they differ. A unit test pins the function to the
+verifier's own test vector (`vk_hash_matches_the_known_vector_computed_off_chain` and `tests/web/vk.test.ts`).
+
+Expected hash for the current development key (`.artifacts/zk/eligible_vote/verification_key.json`):
+
+```text
+65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250
+```
+
+This value belongs to one trusted setup. `ctg zk build` reruns the development ceremony with fresh randomness, so a
+rebuild produces a different key and a different hash; update this line, the deployment and the transcript together.
+
+## Election window and roots
+
+Roots can only be posted before `opens_at`: `set_root` at or after it fails with `RootsFrozen` (error 19). The deployment
+config therefore opens the window `ELECTION_OPENS_IN_SECONDS` (default 120) after the config is loaded. Post the root in
+that interval, then voting starts. Roots cannot be removed or revoked; to correct a wrong root, deploy a new election.
+`election_id` is a stored number, not bound to the contract address (`docs/threat-model.md`).
 
 ## Steps
 
@@ -34,12 +65,14 @@ npx ctg deploy --network testnet --source my-throwaway
 ```
 
 Election parameters come from `caatinga.config.ts`: `REGISTRAR_ADDRESS` (default: the deploying identity),
-`ELECTION_ID` (default 7), `ELECTION_HOURS` (default 48). The age cutoff is computed at deploy time as 18 years before
+`ELECTION_ID` (default 7), `ELECTION_OPENS_IN_SECONDS` (default 120), `ELECTION_HOURS` (default 48). The age cutoff is computed at deploy time as 18 years before
 today. Check the pinned key on chain: `stellar contract invoke --id <verifier> -- vk_hash` equals the SHA-256 of the
 Soroban-layout key (the demo prints it).
 
 ## End to end
 
 `bun run demo:testnet` deploys fresh contracts, runs the full flow and prints the transcript (`docs/testnet-transcript.md`).
-`DEMO_REUSE=1` skips the deploy. The two Stellar CLI aliases (`DEMO_IDENTITY`, `DEMO_ATTACKER`) are created and funded by
+The demo deploys with the window opening `DEMO_OPENS_IN` seconds ahead (default 90), posts the root first, waits until the
+ledger time passes `opens_at` (proof generation runs in that interval), then votes, and finally shows that the registrar's
+own `set_root` is refused with `RootsFrozen`. `DEMO_REUSE=1` skips the deploy. The two Stellar CLI aliases (`DEMO_IDENTITY`, `DEMO_ATTACKER`) are created and funded by
 friendbot when missing; keys stay in the Stellar CLI's local config.
