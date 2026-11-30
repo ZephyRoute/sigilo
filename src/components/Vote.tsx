@@ -2,7 +2,7 @@ import { useState } from "react";
 import { REGISTRY, buildCircuitInput, formatDays, type Holder } from "../lib/inputs";
 import { proofToBytes, signalsToBytes, SIGNAL_NAMES } from "../lib/encode";
 import { nullifierOf } from "../lib/poseidon2";
-import { parseWitnessError } from "../lib/errors";
+import { explainChainError, parseWitnessError } from "../lib/errors";
 import { simulateCast, submitCast, type ElectionParams, type SimResult } from "../lib/chain";
 import type { Deployment } from "../lib/config";
 import { currentDay } from "../lib/ledgerDay";
@@ -71,7 +71,7 @@ export function Vote(props: {
     try {
       setSim(await simulateCast(dep, account ?? undefined, proofToBytes(proved.proof), signalsToBytes(proved.publicSignals)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explainChainError(e instanceof Error ? e.message : String(e)));
     } finally {
       setPhase("idle");
     }
@@ -98,7 +98,7 @@ export function Vote(props: {
       setSentFrom({ account: r.ephemeralAccount, anonymous: true });
       props.onTally();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explainChainError(e instanceof Error ? e.message : String(e)));
     } finally {
       setPhase("idle");
     }
@@ -114,7 +114,7 @@ export function Vote(props: {
       setSentFrom({ account, anonymous: false });
       props.onTally();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explainChainError(e instanceof Error ? e.message : String(e)));
     } finally {
       setPhase("idle");
     }

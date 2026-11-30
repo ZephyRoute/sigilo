@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ELECTION_ERRORS, CIRCUIT_ASSERT_LINES, parseChainError, parseWitnessError } from "../../src/lib/errors";
+import { ELECTION_ERRORS, CIRCUIT_ASSERT_LINES, explainChainError, parseChainError, parseWitnessError } from "../../src/lib/errors";
 import { resolveConfig, TESTNET } from "../../src/lib/config";
 import { REGISTRY, buildCircuitInput, formatDays, previewEligibility, todayDays } from "../../src/lib/inputs";
 import { beBytes, g1Bytes, g2Bytes, proofToBytes, toHex, withSignal, signalsToBytes, SIG } from "../../src/lib/encode";
@@ -22,6 +22,13 @@ describe("error mapping", () => {
   });
   test("auth errors are recognised", () => {
     expect(parseChainError("HostError: Error(Auth, InvalidAction)")).toMatchObject({ kind: "auth", name: "InvalidAction", exact: "Error(Auth, InvalidAction)" });
+  });
+  test("a thrown chain error is shown with its name and explanation", () => {
+    expect(explainChainError("HostError: Error(Contract, #14)\n\nEvent log (newest first): ...")).toBe(
+      "Error(Contract, #14) NullifierUsed: This nullifier already voted in this election.",
+    );
+    expect(explainChainError("HostError: Error(Auth, InvalidAction)")).toStartWith("Error(Auth, InvalidAction) InvalidAction: ");
+    expect(explainChainError("friendbot did not fund the account")).toBe("friendbot did not fund the account");
   });
   test("unknown codes and text do not throw", () => {
     expect(parseChainError("Error(Contract, #99)").name).toBe("UnknownContractError");
