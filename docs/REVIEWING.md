@@ -45,14 +45,14 @@ Optional full path (circuit build, browser-library tests): see [AGENTS.md](../AG
 | 16 | The unpinned template verifier accepts the attacker-key proof and the alias (negative control), the hardened one does not | `tests/template-verifier`; matrix `negative_control_*` `:353`, `:419` | `cargo +1.99.1 test --manifest-path tests/template-verifier/Cargo.toml`; matrix tests | pass | CI |
 | 17 | Fixtures match the circuit sources | `tests/deployed/manifest.json` | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` | CI and Local |
 | 18 | Committed deployed key hashes to `65b73b7f...0250` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it but is not in CI |
-| 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB` (read-only, no key) | `vk_hash()` `65b73b7f...0250 [MATCH]`, `signal_count()` 7, `current_root()` `537e443a...`, registrar `GCHSJ2ZP...` | Local on 2026-11-27. The WASM hash check was not done: no local build to compare (see section 5) |
+| 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB` (read-only, no key) | `vk_hash()` `65b73b7f...0250 [MATCH]`, `signal_count()` 7, `current_root()` `537e443a...`, registrar `GCHSJ2ZP...` | Local on 2026-11-27. WASM hashes checked on 2026-11-30: the verifier is byte-identical to `main`; this election is the build of `07eddbd`, not `main` (section 8) |
 | 20 | Testnet transcript 1 is real (`docs/testnet-transcript.md`) | transaction hashes in that file | `curl -s https://horizon-testnet.stellar.org/transactions/<hash>` | see section 4 | Local (all 3 transaction hashes in that file are successful on Horizon) |
 | 21 | Testnet transcript 2, anonymous vote (`docs/testnet-transcript-anonymous.md`): source account is a throwaway, not the registrar | same | Horizon for cast tx `bacb7559...` and `set_root` tx `41dc06ec...` | cast source `GAOC4JF7...` (ephemeral), `set_root` source `GBYT4WHR...` (registrar), different | Local |
-| 22 | Anonymous submission code: fresh key, friendbot funding with backoff, no resend on contract rejection | `src/lib/anon.ts`; `docs/web.md` "Anonymous submission" | `bun test tests/web/anon.test.ts` (mocked network) | pass | Local (bun 1.3.14); the live path is the e2e transcript above. The browser UI itself and Freighter are Not verified, as `docs/web.md` already says |
+| 22 | Anonymous submission code: fresh key, friendbot funding with backoff, no resend on contract rejection | `src/lib/anon.ts`; `docs/web.md` "Anonymous submission" | `bun test tests/web/anon.test.ts` (mocked network) | pass | Local (bun 1.3.14); the live path is the e2e transcript above. The browser UI was driven on 2026-11-30: an anonymous vote from the page was recorded and a second submit was refused with `NullifierUsed` (section 8). Freighter is Not verified |
 | 23 | What stays linkable: funding transaction, timing, network metadata, public vote and nullifier | `docs/web.md` "What this hides and what it does not"; `docs/threat-model.md` "Submission metadata" | Horizon: the transaction source of `bacb7559...` is the funded one-time account and its funding is a public earlier transaction | consistent | Local for the source account; the rest is a design statement, not testable by command |
-| 24 | Auditor page `#audit`: checks tally, total, unique, used, range, key hash, roots | `src/lib/audit.ts`, `src/lib/auditChain.ts`, `src/lib/eventPaging.ts`; `docs/web.md` "Auditor page" | `bun test tests/web/audit.test.ts`; run log in `docs/testnet-transcript-anonymous.md` ("Auditor") | pure checks pass; transcript lists every check as PASS | Local (unit tests); the live run is recorded, not re-run. The page was not driven in a browser here |
-| 25 | Attack lab `#lab`: simulates each attack against a live testnet election, nothing is submitted; recorded fallback labelled "Recorded run, not live" | `src/lib/lab.ts` (12 attack cases `:60-169` plus a control `:181`), `src/lib/lab.recording.json`, `src/lib/lab.target.json`; `docs/web.md` "Attack lab" | `bun test tests/web/lab.test.ts`; inspect `lab.recording.json` rows; `curl https://api.stellar.expert/explorer/testnet/contract/<lab election>` | catalog and attack construction pass; every recorded row has verdict `pass`; the lab election exists on testnet; its replay vote tx `c6ca59c6...` is successful on Horizon | Local. Live proving in the lab needs the zkey of the lab's build (`vkHash` `4a874ccc...` in `lab.target.json`), which a fresh build does not reproduce, so `scripts/record-attack-lab.ts` was not re-run. The page itself was not driven in a browser |
-| 26 | Cost per vote: about 70.2M CPU instructions (17.6% of 400M), 0.035 XLM steady state, first vote higher because of rent | `docs/costs.md` | Horizon `fee_charged` of the two cast transactions in transcript 1 | voter 1 `2434625`, voter 2 `346616` stroops, equal to the doc (0.0347 XLM) | Local for fees. The 70.2M instruction figure is a simulation recorded in the transcript and was not re-simulated |
+| 24 | Auditor page `#audit`: checks tally, total, unique, used, range, key hash, roots | `src/lib/audit.ts`, `src/lib/auditChain.ts`, `src/lib/eventPaging.ts`; `docs/web.md` "Auditor page" | `bun test tests/web/audit.test.ts`; run log in `docs/testnet-transcript-anonymous.md` ("Auditor") | pure checks pass; transcript lists every check as PASS | Local (unit tests). Driven in a browser on 2026-11-30 against three elections (section 8) |
+| 25 | Attack lab `#lab`: simulates each attack against a live testnet election, nothing is submitted; recorded fallback labelled "Recorded run, not live" | `src/lib/lab.ts` (12 attack cases `:60-169` plus a control `:181`), `src/lib/lab.recording.json`, `src/lib/lab.target.json`; `docs/web.md` "Attack lab" | `bun test tests/web/lab.test.ts`; inspect `lab.recording.json` rows; `curl https://api.stellar.expert/explorer/testnet/contract/<lab election>` | catalog and attack construction pass; every recorded row has verdict `pass`; the lab election exists on testnet; its replay vote tx `c6ca59c6...` is successful on Horizon | Local. Live proving in the lab needs the zkey of the lab's build (`vkHash` `4a874ccc...` in `lab.target.json`), which a fresh build does not reproduce, so `scripts/record-attack-lab.ts` was not re-run. The page was driven in a browser on 2026-11-30: the recorded fallback without a zkey, and a live run of all 13 cases against a fresh lab election (section 8) |
+| 26 | Cost per vote: about 70.2M CPU instructions (17.6% of 400M), 0.035 XLM steady state, first vote higher because of rent | `docs/costs.md` | Horizon `fee_charged` of the two cast transactions in transcript 1 | voter 1 `2434625`, voter 2 `346616` stroops, equal to the doc (0.0347 XLM) | Local for fees. Re-simulated on 2026-11-30 from the page: about 70.2M instructions; a later vote on a fresh election charged 400935 stroops (section 8) |
 | 27 | Registrar is trusted for eligibility, uses synthetic data, refuses expired documents | `registrar/credential.ts:5`, `registrar/issue.ts:129`; `docs/registrar.md` | `bun test registrar` | pass | CI and Local |
 | 28 | Setup is a single-party development ceremony; whoever holds its toxic waste can forge proofs | `docs/threat-model.md` "Trusted"; `docs/circuit.md` | `npx ctg zk build eligible_vote` prints the warning "Single-party development trusted setup"; `cat .artifacts/zk/eligible_vote/ceremony.json` gives `"type": "dev-single-party"` | as stated | Local. The forging consequence is cryptographic background, not tested here |
 | 29 | Contracts fit Soroban limits | CI step "WASM size report" | CI summary | each WASM under 131072 bytes | CI only |
@@ -92,11 +92,10 @@ Not implemented (also in README "Limitations"; the code only mentions them as di
 - Per-person uniqueness beyond the registrar's discipline (the nullifier is per secret).
 - An audit. The contracts are tested, not audited.
 
-Not verified in this pass:
+Not verified (after the 2026-11-30 pass in section 8):
 
-- Verifier and election WASM hashes of the deployed contracts against a local build. `scripts/audit-election.ts` prints them, but there was no local `stellar contract build` output to pass, and WASM is only byte-identical under the CI toolchain.
-- Browser UI behaviour (voter flow, `#lab`, `#audit`, Freighter). The library code behind them is tested; the pages were not driven.
-- The simulated CPU instruction figure (70.2M) and the rent range (0.24 to 7.65 XLM), which depend on network state at the time.
+- Freighter. Signing with a browser wallet needs a funded wallet and a person to approve it; the anonymous path does not use it.
+- The upper end of the first-vote rent range (7.65 XLM), which depends on network state at the time. The instruction figure was re-simulated (section 8).
 - Rejected-call transcript lines, which are simulations without transaction hashes.
 
 ## 6. Findings from this pass
@@ -122,3 +121,47 @@ Not verified in this pass:
 | `python3 docs/diagrams/build.py --check` | `diagrams are up to date` |
 | `snarkjs groth16 verify tests/deployed/...` | `OK!` |
 | `bun scripts/audit-election.ts CAFYOFJG...` | `vk_hash()` MATCH, `signal_count()` 7 |
+
+## 8. Verification pass (2026-11-30)
+
+This pass closes the items section 5 listed as not verified on 2026-11-27, except Freighter. Windows host; contracts and
+circuit built in Linux containers (Docker, `rust:1.99.1-bookworm`).
+
+### WASM of the deployed contracts
+
+Each deployed WASM was fetched with `stellar contract fetch --id <id> --network testnet` and compared with
+`stellar contract build` (Stellar CLI 30.0.1 with the checksum CI uses, Rust 1.99.1) at several commits.
+`scripts/audit-election.ts` prints the same deployed hashes.
+
+| Contract | Deployed WASM SHA-256 | Bytes | Byte-identical build |
+|---|---|---:|---|
+| Verifier of transcript 1, transcript 2 and the lab (`CAFHPWRN...`, `CCJNHAZM...`, `CAF6ZPAS...`) | `0506bd43b1163690db3ce66fe773d7bc3961d1e081f117e5f679342510cfaf21` | 7054 | `main`, and every commit back to `07eddbd` (the verifier did not change) |
+| Election of transcript 2 and of the lab (`CBNAHQAN...`, `CA3HZD3X...`) | `89ff0439b86b57213ca6bb975c289d9c5a93af65ae4a1b2252943dcc48f35ce8` | 10201 | `main` (also `0b43594` and `1820105`) |
+| Election of transcript 1 (`CAFYOFJG...`) | `f5fa0c66118c8a2e50deed29098e6c9a824a19ccf9f8e49b0d1a661e10325982` | 9898 | `07eddbd` |
+
+Consequence: the election in `docs/testnet-transcript.md` runs the code from before `b3707d5` (constructor guards against the
+circuit ranges) and `0b43594` (root TTL renewed on vote, `today_days` before the ledger day refused). The transcript shows what
+that code does; the current election code is the one deployed for transcript 2 and the lab. Run against transcript 1 with a build
+of `main`, `scripts/audit-election.ts` prints `DIFFERS` for the election, as expected.
+
+### Browser
+
+`bun run dev` with `public/deployments.json`, driven in Chrome.
+
+| Page | Target | Result |
+|---|---|---|
+| `#audit` | transcript 1 election `CAFYOFJG...` | 7 pass, 0 fail, 0 not conclusive; the key check matches `tests/deployed/vk.json` |
+| `#audit` | lab election `CA3HZD3X...` | 6 pass, 1 fail: the key check, expected, because the lab verifier pins its own key (`4a874ccc...`) |
+| `#lab` without `public/zk` | lab election `CA3HZD3X...` | "Recorded run, not live" banner; 13 of 13 recorded cases as expected |
+| `#lab`, live | fresh lab election `CDK7V5EYYVGHN4KSR4AWJOHBDUKTFQCJR775X5ZIO4C3CI7UXIWUSCTD` (verifier `CBWSWS75...`), deployed with `bun scripts/setup-lab-election.ts` after a fresh circuit build | "Run all": 13 of 13 behaved as expected (control accepted; #15 four times, #7, #8, #9, #10, #11, #13, #14, `Error(Auth, InvalidAction)`), live simulations at ledger 5999289 |
+| Voter flow | same election, credential 4, choice 0 | proof built in the browser in 0.95 s and verified locally; simulation accepted at about 70.2M instructions; "Submit anonymously" recorded transaction `cb3f9d3bcd196be6eb0ec72e82fe2336bf3ff61d2f19d31ab10eacf9f8927f0c` (ledger 5999314; source `GB7BXUDZ...`, a one-time account; fee charged 400935 stroops on Horizon); tally of choice 0 went from 0 to 1 |
+| Voter flow, replay | same credential again | refused by the chain with `Error(Contract, #14)`; the page showed only the raw host error (fixed in #1) |
+| Attack panel | same election | replay #14, tampered signal #15, other election #9, underage fails at the age assertion, non-registrar `set_root` `Error(Auth, InvalidAction)` |
+| `#audit` | the fresh election after both votes | 6 pass, 1 fail (key, expected as above); tally 1 and 1 matches 2 events and 2 nullifiers |
+
+The fresh lab election is not written to `src/lib/lab.target.json`: the committed target and recording stay as they were.
+
+### Windows reviewer path
+
+On Windows with `core.autocrlf=true`, `bun scripts/circuit-manifest.ts --check` and the manifest test in `tests/web` failed on
+unchanged files because the checkout wrote CRLF (fixed in #2 with `.gitattributes`).
