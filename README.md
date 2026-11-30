@@ -140,7 +140,7 @@ Poseidon checks: `./scripts/poseidon-vectors.sh`, `(cd tests/poseidon-host && ca
 A voter, attack-panel and auditor web app lives in `src/`; setup, the proving-key matching rule and tests are in [`docs/web.md`](docs/web.md).
 
 The attack lab (`#lab`) runs the attack matrix's browser-feasible cases against a live testnet election by read-only simulation and shows the contract's real error next to the expected one, with a labelled recorded run as fallback. See [Attack lab](docs/web.md#attack-lab).
-The anonymous submission path and the auditor were exercised on testnet with `bun run e2e:anonymous` ([`docs/testnet-transcript-anonymous.md`](docs/testnet-transcript-anonymous.md)): the vote came from a throwaway account, a replay was refused with `NullifierUsed`, and every auditor check passed. The browser UI itself is not driven by that script.
+The anonymous submission path and the auditor were exercised on testnet with `bun run e2e:anonymous` ([`docs/testnet-transcript-anonymous.md`](docs/testnet-transcript-anonymous.md)): the vote came from a throwaway account, a replay was refused with `NullifierUsed`, and every auditor check passed. The browser UI itself is not driven by that script; it was driven by hand on 2026-11-30 ([`docs/REVIEWING.md`](docs/REVIEWING.md#8-verification-pass-2026-11-30)).
 
 ## Reproduce the testnet run
 

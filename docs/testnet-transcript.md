@@ -2,6 +2,8 @@
 
 Output of `bun run demo:testnet` on Stellar testnet, 2026-11-27, throwaway friendbot identities, synthetic credentials. Contract IDs change on every run (the script deploys fresh contracts).
 
+The election deployed in this run is the build of commit `07eddbd`, before the constructor guards and the root TTL and date fixes; its verifier is the current one. The current election code is deployed in [`testnet-transcript-anonymous.md`](testnet-transcript-anonymous.md). Hashes and how they were checked: [`REVIEWING.md`](REVIEWING.md#8-verification-pass-2026-11-30).
+
 ```text
 registrar identity zk-demo-mwypkglv-reg GCHSJ2ZP6KOMK25EZJZFC44AKA4KZWJORP376VE2BD27DOD7PXIYHCY6
 attacker identity  zk-demo-mwypkglv-att GAVWP7DYINV3VZCACND7TCI7C4QZDKSR7OJYDQWA6FVOK4NK3DHB2F4D
