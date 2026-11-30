@@ -1,0 +1,4 @@
+# Check out text files with LF on every OS. tests/deployed/manifest.json pins the SHA-256 of the circuit
+# sources and fixtures, and the Poseidon and vector checks read them byte for byte, so a CRLF checkout
+# (Windows with core.autocrlf=true) would fail `bun scripts/circuit-manifest.ts --check` on unchanged files.
+* text=auto eol=lf
