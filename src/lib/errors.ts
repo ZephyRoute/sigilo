@@ -55,6 +55,12 @@ export function parseChainError(text: string): ParsedChainError {
   return { kind: "unknown", name: "Unrecognized", exact: text.trim().slice(0, 300), plain: "The error did not match a known contract or auth error." };
 }
 
+/** A thrown error as one line for the voter: the exact host error with its name and explanation, or the message as is. */
+export function explainChainError(message: string): string {
+  const p = parseChainError(message);
+  return p.kind === "unknown" ? message : `${p.exact} ${p.name}: ${p.plain}`;
+}
+
 // Line numbers of the constraints in circuits/eligible_vote/main.circom that can fail with a witness assertion.
 // Re-check with `grep -n "===" circuits/eligible_vote/main.circom` if the circuit changes.
 export const CIRCUIT_ASSERT_LINES: Record<number, string> = {
