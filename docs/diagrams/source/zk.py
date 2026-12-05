@@ -14,15 +14,15 @@ OUT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__
 
 SK = {
     "light": dict(paper="#F6F7F8", paper2="#ECEEF1", ink="#15181E", muted="#4B515B", soft="#646A73",
-                  accent="#1E6B57", tint="#CFE6DC", zone_fill="rgba(21,24,30,0.02)",
+                  accent="#15181E", tint="#E48B6C", zone_fill="rgba(21,24,30,0.02)",
                   zone_stroke="rgba(21,24,30,0.14)", user_fill="#ECEEF1", rule="rgba(21,24,30,0.12)",
                   life="rgba(21,24,30,0.22)", act="rgba(21,24,30,0.06)", focal_text="#15181E",
-                  focal_sub="#1B4A3C", frame="rgba(21,24,30,0.02)", frame_stroke="rgba(21,24,30,0.22)"),
+                  focal_sub="#2A303A", frame="rgba(21,24,30,0.02)", frame_stroke="rgba(21,24,30,0.22)"),
     "dark": dict(paper="#0C0E12", paper2="#15181E", ink="#F6F7F8", muted="#B6BBC4", soft="#8B919B",
-                 accent="#5FC4A4", tint="rgba(95,196,164,0.14)", zone_fill="rgba(246,247,248,0.02)",
+                 accent="#E48B6C", tint="rgba(228,139,108,0.12)", zone_fill="rgba(246,247,248,0.02)",
                  zone_stroke="rgba(246,247,248,0.14)", user_fill="#15181E", rule="rgba(246,247,248,0.12)",
                  life="rgba(246,247,248,0.22)", act="rgba(246,247,248,0.08)", focal_text="#F6F7F8",
-                 focal_sub="#5FC4A4", frame="rgba(246,247,248,0.04)", frame_stroke="rgba(246,247,248,0.22)"),
+                 focal_sub="#E48B6C", frame="rgba(246,247,248,0.04)", frame_stroke="rgba(246,247,248,0.22)"),
 }
 SANS = "'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
 MONO = "'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace"
