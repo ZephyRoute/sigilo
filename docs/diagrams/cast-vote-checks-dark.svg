@@ -1,0 +1,84 @@
+<svg viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cast-vote-checks-dark-title cast-vote-checks-dark-desc">
+<title id="cast-vote-checks-dark-title">cast_vote checks in contract order</title>
+<desc id="cast-vote-checks-dark-desc">cast_vote checks the voting window, the signal count and canonical encoding, the known root, election id and eligibility parameters, the choice and the day against ledger time, and that the nullifier is unused, then calls the verifier contract; only when the proof verifies does it record the nullifier, increment the tally and emit vote_cast.</desc>
+<style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
+<defs><marker id="cast-vote-checks-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#B6BBC4"/></marker><marker id="cast-vote-checks-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#E48B6C"/></marker></defs>
+<rect width="100%" height="100%" fill="#0C0E12"/>
+<path d="M224,108 L272,108" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#cast-vote-checks-dark-arrow)"/>
+<path d="M456,108 L504,108" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#cast-vote-checks-dark-arrow)"/>
+<path d="M688,108 L736,108" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#cast-vote-checks-dark-arrow)"/>
+<path d="M828,152 L828,232" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#cast-vote-checks-dark-arrow)"/>
+<rect x="806.0" y="184" width="44" height="16" rx="2" fill="#0C0E12"/><text x="828" y="196" fill="#8B919B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+<path d="M736,276 L688,276" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#cast-vote-checks-dark-arrow)"/>
+<path d="M504,276 L456,276" fill="none" stroke="#E48B6C" stroke-width="1.6" marker-end="url(#cast-vote-checks-dark-arrow-accent)"/>
+<path d="M272,276 L224,276" fill="none" stroke="#E48B6C" stroke-width="1.6" marker-end="url(#cast-vote-checks-dark-arrow-accent)"/>
+<rect x="40" y="64" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="40" y="64" width="184" height="88" rx="6" fill="#15181E" stroke="#B6BBC4" stroke-width="1"/>
+<rect x="48" y="72" width="40" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.0" y="82" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CALL</text>
+<text x="132.0" y="105.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">cast_vote</text>
+<text x="132.0" y="124.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">proof, 7 signals</text>
+<text x="132.0" y="140.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">any submitter</text>
+<rect x="272" y="64" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="272" y="64" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="280" y="72" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="300.5" y="82" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+<text x="364.0" y="105.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Window</text>
+<text x="364.0" y="124.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">opens_at &lt;= t &lt; closes</text>
+<text x="364.0" y="140.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">errors 4, 5</text>
+<rect x="504" y="64" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="504" y="64" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="512" y="72" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="532.5" y="82" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+<text x="596.0" y="105.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Encoding</text>
+<text x="596.0" y="124.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">7 signals, each &lt; r</text>
+<text x="596.0" y="140.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">errors 6, 7</text>
+<rect x="736" y="64" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="736" y="64" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="744" y="72" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="764.5" y="82" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+<text x="828.0" y="105.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Statement</text>
+<text x="828.0" y="124.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">known root, id, params</text>
+<text x="828.0" y="140.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">errors 8 to 11</text>
+<rect x="736" y="232" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="736" y="232" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="744" y="240" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="764.5" y="250" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+<text x="828.0" y="273.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Choice and day</text>
+<text x="828.0" y="292.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">vote &lt; choices</text>
+<text x="828.0" y="308.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">day in [d, d+1]: 12, 13</text>
+<rect x="504" y="232" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="504" y="232" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="512" y="240" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="532.5" y="250" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+<text x="596.0" y="273.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Nullifier</text>
+<text x="596.0" y="292.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">never seen before</text>
+<text x="596.0" y="308.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">error 14</text>
+<rect x="272" y="232" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="272" y="232" width="184" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="280" y="240" width="58" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="309.0" y="250" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
+<text x="364.0" y="273.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">verifier</text>
+<text x="364.0" y="292.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">Groth16 pairing check</text>
+<text x="364.0" y="308.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">pinned key: error 15</text>
+<rect x="40" y="232" width="184" height="88" rx="6" fill="#0C0E12"/>
+<rect x="40" y="232" width="184" height="88" rx="6" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.4"/>
+<rect x="48" y="240" width="41" height="14" rx="2" fill="none" stroke="#E48B6C" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.5" y="250" fill="#E48B6C" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+<text x="132.0" y="273.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Record</text>
+<text x="132.0" y="292.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">nullifier, tally + 1</text>
+<text x="132.0" y="308.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">emits vote_cast</text>
+<text x="24" y="372" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Checks run in this order. The first failure returns its error code and nothing is written.</text>
+<text x="24" y="396" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Every signal is checked below r before it becomes a field element, so n and n + r are not two keys.</text>
+<text x="24" y="420" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The vote counts only if the verifier returns true: false is InvalidProof (15), a trap is VerifierFailed (16).</text>
+<line x1="32" y1="456" x2="928" y2="456" stroke="rgba(246,247,248,0.12)" stroke-width="0.8"/>
+<text x="32" y="484" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="96" y="474" width="20" height="14" rx="3" fill="#15181E" stroke="#B6BBC4" stroke-width="1"/>
+<text x="124" y="486" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Caller</text>
+<rect x="194" y="474" width="20" height="14" rx="3" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<text x="222" y="486" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Check</text>
+<rect x="285" y="474" width="20" height="14" rx="3" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.2"/>
+<text x="313" y="486" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Only state write</text>
+<line x1="451" y1="481" x2="471" y2="481" stroke="#E48B6C" stroke-width="1.6"/>
+<text x="479" y="486" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Vote path</text>
+</svg>
