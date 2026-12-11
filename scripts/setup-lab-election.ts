@@ -4,7 +4,7 @@
 // A throwaway registrar identity (Stellar CLI alias, friendbot funded; its key never leaves the CLI config) deploys a
 // verifier and an election through `ctg deploy`, posts the synthetic registry root before the window opens and, once it
 // opens, casts ONE vote for holder 0 through src/lib/anon.ts. That spent nullifier is what the lab's replay case needs.
-// The window stays open for a month so the page keeps working. Testnet only.
+// The window stays open for 60 days (LAB_HOURS) so the page keeps working. Testnet only.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { REGISTRY, buildCircuitInput } from "../src/lib/inputs.ts";
@@ -47,7 +47,7 @@ for (let i = 1; ; i++) {
   await sleep(2000 * 2 ** (i - 1));
 }
 console.log(`registrar alias ${REGISTRAR}`);
-must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"], { ELECTION_OPENS_IN_SECONDS: "90", ELECTION_HOURS: "720", ELECTION_ID }), "ctg deploy");
+must(run("npx", ["ctg", "deploy", "--network", NET, "--source", REGISTRAR, "--force"], { ELECTION_OPENS_IN_SECONDS: "90", ELECTION_HOURS: process.env.LAB_HOURS ?? "1440", ELECTION_ID }), "ctg deploy");
 const deployed = JSON.parse(readFileSync("caatinga.artifacts.json", "utf8")).networks[NET].contracts;
 const dep: Deployment = { election: deployed.election.contractId, verifier: deployed.verifier.contractId, rpcUrl: RPC, networkPassphrase: PASSPHRASE, explorerBase: EXPLORER };
 const params = await readParams(dep);
