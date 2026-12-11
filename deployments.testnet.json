@@ -1,0 +1,7 @@
+{
+  "election": "CANYULZ6NEBDHMS47MS6CSW2VBUB67JKAVRHKIO26FM5GKOYUVJECDJG",
+  "verifier": "CBCD5BKHAEXBHOXVKV5TBFHYR3SJJE4ARYZSIGZGONYZ5GPXBZ2IU4N6",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "explorerBase": "https://stellar.expert/explorer/testnet"
+}
