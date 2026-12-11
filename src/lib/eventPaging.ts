@@ -24,13 +24,15 @@ export async function collectEvents<E>(
 ): Promise<E[]> {
   const all: E[] = [];
   let page = await fetchPage({ startLedger });
-  for (let i = 0; i < maxPages; i++) {
-    all.push(...page.events);
+  all.push(...page.events);
+  for (let fetched = 1; ; fetched++) {
     const at = cursorLedger(page.cursor);
-    if (at === null || at >= page.latestLedger) break;
+    if (at === null || at >= page.latestLedger) return all;
+    // Stopping here would return a history that silently misses its newest events; callers report "unknown" instead.
+    if (fetched >= maxPages) throw new Error(`event history is longer than ${maxPages} pages; stopped at ledger ${at}`);
     const next = await fetchPage({ cursor: page.cursor });
-    if (next.cursor === page.cursor && next.events.length === 0) break;
+    if (next.cursor === page.cursor && next.events.length === 0) return all;
+    all.push(...next.events);
     page = next;
   }
-  return all;
 }

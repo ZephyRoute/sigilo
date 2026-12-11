@@ -35,6 +35,8 @@ export interface AuditSnapshot {
   historyComplete: boolean;
   /** nullifier -> result of nullifier_used(n) for the nullifiers that were checked. */
   nullifierUsed: Record<string, boolean>;
+  /** root_at reads that failed on the RPC side; their entries in `roots` are null but say nothing about the contract. */
+  rootReadFailures?: number;
 }
 
 export type CheckStatus = "pass" | "fail" | "unknown";
@@ -111,7 +113,7 @@ export function checkNullifiersMarkedUsed(s: AuditSnapshot): Check {
   const checked = s.votes.filter((v) => v.nullifier in s.nullifierUsed);
   const bad = checked.filter((v) => !s.nullifierUsed[v.nullifier]);
   if (bad.length) return { ...base, status: "fail", detail: `${bad.length} event nullifier(s) are not marked used.`, evidence: bad.slice(0, MAX_EVIDENCE).map((v) => ev(v, "nullifier")) };
-  if (checked.length < s.votes.length) return { ...base, status: "unknown", detail: `${checked.length} of ${s.votes.length} nullifiers were queried; the rest were skipped.`, evidence: [] };
+  if (checked.length < s.votes.length) return { ...base, status: "unknown", detail: `${checked.length} of ${s.votes.length} nullifiers were read; the rest were not queried or their read failed.`, evidence: [] };
   return { ...base, status: "pass", detail: `${checked.length} queried through nullifier_used, all true.`, evidence: [] };
 }
 
@@ -141,6 +143,7 @@ export function checkVkHash(s: AuditSnapshot): Check {
 export function checkRootHistory(s: AuditSnapshot): Check {
   const base = { id: "roots", title: "Root history is consistent" } as const;
   if (s.rootCount === 0) return { ...base, status: "fail", detail: "The election has no registered root, so no vote can be valid.", evidence: [] };
+  if (s.rootReadFailures) return { ...base, status: "unknown", detail: `${s.rootReadFailures} of ${s.rootCount} root_at reads failed on the RPC node; retry the audit.`, evidence: [] };
   const problems: string[] = [];
   if (s.roots.some((r) => r === null)) problems.push("a root_at index returned nothing");
   if (new Set(s.roots.filter(Boolean)).size !== s.roots.filter(Boolean).length) problems.push("a root appears twice");

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Keypair, TransactionBuilder, Account, Operation, BASE_FEE, Networks } from "@stellar/stellar-sdk";
-import { AnonymousSubmitError, faucetFor, fundWithFriendbot, signerFor, submitAnonymously, withBackoff } from "../../src/lib/anon.ts";
+import { AnonymousSubmitError, faucetFor, fundWithFriendbot, isAccountNotVisibleYet, signerFor, submitAnonymously, withBackoff } from "../../src/lib/anon.ts";
 import type { Deployment } from "../../src/lib/config.ts";
 
 const dep: Deployment = {
@@ -123,5 +123,16 @@ describe("submitAnonymously", () => {
       .addOperation(Operation.bumpSequence({ bumpTo: "5" })).setTimeout(60).build();
     const out = TransactionBuilder.fromXDR(await signerFor(kp, dep.networkPassphrase)(tx.toXDR()), dep.networkPassphrase);
     expect(out.signatures).toHaveLength(1);
+  });
+});
+
+describe("retry policy", () => {
+  test("retries only an account that the RPC cannot see yet", () => {
+    expect(isAccountNotVisibleYet(new Error("Account not found: GABC"))).toBe(true);
+  });
+  test("never resends a transaction that was sent but not confirmed", () => {
+    expect(isAccountNotVisibleYet(new Error("transaction abc was sent but is not confirmed yet; check it on the explorer before voting again"))).toBe(false);
+    expect(isAccountNotVisibleYet(new Error("transaction NOT_FOUND: abc"))).toBe(false);
+    expect(isAccountNotVisibleYet(new Error("Error(Contract, #14)"))).toBe(false);
   });
 });

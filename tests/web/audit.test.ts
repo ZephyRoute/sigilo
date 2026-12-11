@@ -181,4 +181,23 @@ describe("event paging", () => {
     const fetchPage = async () => ({ events: [] as string[], cursor: toid(10), latestLedger: 99 });
     expect(await collectEvents(fetchPage, 1)).toEqual([]);
   });
+
+  test("keeps the events of the last page it fetched", async () => {
+    const fetchPage = async (req: { startLedger: number } | { cursor: string }) =>
+      "startLedger" in req ? { events: ["a"], cursor: toid(10), latestLedger: 20 } : { events: ["b"], cursor: toid(20), latestLedger: 20 };
+    expect(await collectEvents(fetchPage, 1)).toEqual(["a", "b"]);
+  });
+
+  test("hitting the page cap is an error, never a silently shorter history", async () => {
+    let at = 0;
+    const fetchPage = async () => ({ events: ["vote"], cursor: toid((at += 10)), latestLedger: 1_000 });
+    await expect(collectEvents(fetchPage, 1, 3)).rejects.toThrow(/longer than 3 pages/);
+  });
+});
+
+describe("RPC failures are unknown, not fail", () => {
+  test("a failed root_at read makes the root check unknown", () => {
+    const roots = runChecks(snap({ roots: [null], rootReadFailures: 1 })).find((c) => c.id === "roots")!;
+    expect(roots.status).toBe("unknown");
+  });
 });
