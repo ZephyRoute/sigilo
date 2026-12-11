@@ -14,11 +14,22 @@ const ART = join(ROOT, ".artifacts/zk/eligible_vote");
 const WASM = join(ART, "main_js/main.wasm");
 const ZKEY = join(ART, "circuit_final.zkey");
 const VK = join(ART, "verification_key.json");
-const cached = join(homedir(), ".caatinga/zk-tools/snarkjs-0.7.5/node_modules/.bin/snarkjs");
-const SNARKJS = process.env.SNARKJS ?? (existsSync(cached) ? cached : "snarkjs");
+// The repo's pinned snarkjs first (bun.lock), then the copy Caatinga installs; never a global one by accident.
+const candidates = [
+  join(ROOT, "node_modules/.bin/snarkjs"),
+  join(homedir(), ".caatinga/zk-tools/snarkjs-0.7.5-locked/node_modules/.bin/snarkjs"),
+  join(homedir(), ".caatinga/zk-tools/snarkjs-0.7.5/node_modules/.bin/snarkjs"),
+];
+const SNARKJS = process.env.SNARKJS ?? candidates.find((c) => existsSync(c)) ?? "snarkjs";
 const dir = mkdtempSync(join(tmpdir(), "ev-"));
 
-const run = (args: string[]) => spawnSync(SNARKJS, args, { encoding: "utf8" });
+// A binary that cannot be started must fail the suite, not read as "the circuit refused this input": otherwise every
+// negative test would pass for the wrong reason.
+const run = (args: string[]) => {
+  const r = spawnSync(SNARKJS, args, { encoding: "utf8" });
+  if (r.error || r.status === null) throw new Error(`could not run ${SNARKJS}: ${r.error?.message ?? r.signal}`);
+  return r;
+};
 let n = 0;
 function witness(input: unknown): boolean {
   const f = join(dir, `in${n}.json`);
