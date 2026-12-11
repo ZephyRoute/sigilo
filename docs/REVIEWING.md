@@ -181,3 +181,9 @@ Same machine (macOS, Apple silicon), Rust 1.99.1, bun 1.3.14, `@caatinga/cli` 3.
 | `bun scripts/record-attack-lab.ts` against lab election `CB5L35NN...` | 13 of 13 cases return the expected result |
 | `bun scripts/audit-election.ts CANYULZ6...` | `vk_hash()`, verifier WASM and election WASM all MATCH a local build |
 | `npx bun@1.3.14 test tests/web` with `public/zk` from the release | 0 fail; the real-circuit witness tests run instead of skipping |
+| `#audit` on https://sigilo.acachete.xyz, production build of `main` | 7 pass, 0 fail, 0 not conclusive against `CANYULZ6...`; event window read from ledger 6075739 to 6196698 |
+
+The public testnet RPC node keeps contract events for about seven days. The votes above were cast at ledgers 6189529 to 6189533,
+so after roughly 2026-12-18 the event-based checks on this election will report not conclusive. That is the auditor working as
+designed, not a regression. To see every check pass again, run `bun run e2e:anonymous`, which deploys a fresh election with new
+votes and audits it, or open `#audit` with the election it prints.
