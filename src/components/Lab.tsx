@@ -293,7 +293,7 @@ export function Lab() {
         <h2 id="lab-limits-h">What this does not prove</h2>
         <p className="lede">A wall of green checks is not a security audit. Three things stay outside everything above.</p>
         <ul>
-          <li><strong>Single-party setup.</strong> The proving key comes from one development contribution. Whoever kept its secret could forge proofs the verifier accepts, and no card here could tell. A real election needs a multi-party ceremony.</li>
+          <li><strong>Ceremony with one contributor.</strong> The proving key comes from a two-phase ceremony with public Stellar beacons, but every contribution came from one team member. Whoever kept all the contribution secrets could forge proofs the verifier accepts, and no card here could tell. Independent contributors are the remaining step.</li>
           <li><strong>Registrar trust.</strong> The registrar decides who is in the voter list. It can add ineligible people or leave eligible ones out. The lab shows nobody else can change the list, not that the registrar is honest.</li>
           <li><strong>Synthetic credentials.</strong> The five holders are fictional. Nothing here shows a credential came from a real passport.</li>
         </ul>

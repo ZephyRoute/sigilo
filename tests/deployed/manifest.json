@@ -4,10 +4,10 @@
     "circuits/eligible_vote/main.circom": "08580789e55bb9f10ba92aa731dbc0c8969a0c6baba16280e2631e1450ba6ba9",
     "circuits/lib/poseidon_bls12381.circom": "690fbcba05152edaeb6df07fb3631c45419540e9b3ef7db5249d01c02dca2920"
   },
-  "deployedVkHash": "65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250",
+  "deployedVkHash": "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9",
   "fixtures": {
-    "tests/deployed/vk.json": "d5b91335b050a9b485d0632e27a7dbc14f23b2f16e1905a6df34f5bfd4fef9aa",
-    "tests/deployed/proof.json": "43550b91719bf2eae676c5fac39f717c050b1cb47157dbdcb622ff388c1ed8b5",
+    "tests/deployed/vk.json": "4af9cb3b17365905542ede9ba95eb18636048daad5d5dcb8235a49e65e1b1ce6",
+    "tests/deployed/proof.json": "e6ea44a9b99f2d17d56c719343074ec9702dd9a5acee41dd03896be7a3f4071f",
     "tests/deployed/public.json": "32333b76cdcfe08cdd995e48b8859e4ef1ddba70c0582b3380787c0c7c03a20e",
     "tests/attack-matrix/fixtures/vk.json": "a5a39ca3914ac5b286653ead8cd267873de65407b2e9648bd629654a4869b11a",
     "tests/attack-matrix/fixtures/valid1.proof.json": "083a9dbae1fa5f65b52b9d5345bb7c90da2c8c28dbd58f8a47720d568ea10659",

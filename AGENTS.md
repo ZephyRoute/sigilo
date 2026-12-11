@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Sigilo is a private-voting system on Stellar testnet: a Circom circuit proves in zero knowledge that a voter holds an eligibility credential (Poseidon Merkle membership, age, nationality, expiry) and derives a per-election nullifier, and a Soroban election contract verifies the Groth16 proof (BLS12-381, CAP-0059) through an immutable verifier and tallies one vote per nullifier.
-It runs on synthetic credentials and a single-party development setup; it is not audited and is testnet only.
+It runs on synthetic credentials; the deployed key comes from a two-phase ceremony with Stellar beacons and one contributor so far (`docs/ceremony.md`); it is not audited and is testnet only.
 
 Evidence index for reviewers: [`docs/REVIEWING.md`](docs/REVIEWING.md) (every claim, where it is true, the command that checks it, its status).
 
@@ -63,7 +63,8 @@ Known issue: with `public/zk` present, `bun test tests/web` on bun 1.4.5 fails t
 ## Never
 
 - Never read, print or commit `.env*` files, keys or seed phrases. Testnet identities live in the local Stellar CLI config.
-- Never use mainnet. No mainnet transaction was ever run, and the setup is single-party.
+- Never use mainnet. No mainnet transaction was ever run, and the ceremony has a single contributor.
+- Never describe the ceremony as multi-party or as having independent participants: every contribution so far was made by one team member.
 - Never edit a circuit source without rebuilding, running `tests/attack-matrix/fixtures/gen.sh` (regenerates fixtures and the manifest) and `bun scripts/circuit-manifest.ts --check`.
 - Never commit `.artifacts/`, `public/zk/`, `target/`, `caatinga.artifacts.json` or `node_modules`.
 - Never describe the system as audited, as reading real documents, or as anonymous beyond the anonymity set of the tree.

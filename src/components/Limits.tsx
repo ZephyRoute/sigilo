@@ -27,8 +27,9 @@ export function Limits() {
               The NFC reader is out of scope.
             </li>
             <li>
-              <strong>Single-party development setup.</strong> The proving key comes from one contribution. Whoever kept its secret
-              can forge proofs the verifier accepts. A real deployment needs a multi-party ceremony.
+              <strong>Ceremony with one contributor.</strong> The proving key comes from a two-phase ceremony closed by public Stellar
+              ledger beacons, but every contribution was made by one team member. Whoever kept all the contribution secrets could forge
+              proofs the verifier accepts; independent contributors are the remaining step (docs/ceremony.md).
             </li>
             <li>The choice is public. Anonymity is limited to the size of the tree. The faucet funding and timing of the one-time submission account, the voter&apos;s network address, coercion and receipt-freeness are not hidden.</li>
             <li>Not audited.</li>

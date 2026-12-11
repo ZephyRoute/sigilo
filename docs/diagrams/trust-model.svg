@@ -1,6 +1,6 @@
 <svg viewBox="0 0 960 572" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trust-model-title trust-model-desc">
 <title id="trust-model-title">Trust model and limits</title>
-<desc id="trust-model-desc">The registrar, the single-party proving setup and the deployer are trusted and not proven; the Groth16 proof, the election contract and the verifier contract enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote remain linkable.</desc>
+<desc id="trust-model-desc">The registrar, the ceremony contributors and the deployer are trusted and not proven; the Groth16 proof, the election contract and the verifier contract enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote remain linkable.</desc>
 <style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
 <defs><marker id="trust-model-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4B515B"/></marker><marker id="trust-model-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15181E"/></marker></defs>
 <rect width="100%" height="100%" fill="#F6F7F8"/>
@@ -18,9 +18,9 @@
 <rect x="40" y="184" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
 <rect x="48" y="192" width="41" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="68.5" y="202" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SETUP</text>
-<text x="168.0" y="225.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Single-party setup</text>
-<text x="168.0" y="244.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">toxic waste can forge proofs</text>
-<text x="168.0" y="260.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">production needs a ceremony</text>
+<text x="168.0" y="225.0" fill="#15181E" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Setup ceremony</text>
+<text x="168.0" y="244.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">Stellar beacon per phase</text>
+<text x="168.0" y="260.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">one contributor so far</text>
 <rect x="40" y="288" width="256" height="88" rx="6" fill="#F6F7F8"/>
 <rect x="40" y="288" width="256" height="88" rx="6" fill="#F6F7F8" stroke="#4B515B" stroke-width="1" stroke-dasharray="4,3"/>
 <rect x="48" y="296" width="40" height="14" rx="2" fill="none" stroke="#4B515B" stroke-opacity="0.5" stroke-width="0.8"/>
@@ -71,7 +71,7 @@
 <text x="792.0" y="348.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">IP seen by RPC node, faucet</text>
 <text x="792.0" y="364.0" fill="#4B515B" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">browser fingerprint</text>
 <text x="24" y="424" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The registrar is trusted for eligibility, never for ballots: it never sees the secret.</text>
-<text x="24" y="448" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The vote and the nullifier are public; anonymity is the eligible voters in the root (demo: 5 leaves, 2 eligible).</text>
+<text x="24" y="448" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The vote and the nullifier are public; anonymity is the eligible leaves in the root (testnet run: 35 of 48).</text>
 <text x="24" y="472" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Without a faucet the web app refuses anonymous submission; a fee-bump relayer is designed, not built.</text>
 <line x1="32" y1="508" x2="928" y2="508" stroke="rgba(21,24,30,0.12)" stroke-width="0.8"/>
 <text x="32" y="536" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" letter-spacing="0.14em">LEGEND</text>

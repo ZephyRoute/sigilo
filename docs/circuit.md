@@ -59,7 +59,7 @@ Soundness of comparisons: `birth_days`, `expiry`, `min_birth_cutoff_days` and `t
 - That `vote` is a valid option for a given election (the circuit only bounds it to 0..7; the contract checks the election's option count).
 - That public signals are canonical field elements. The circuit cannot see that a signal was passed as `n + r`; the contract must reject values >= r.
 - Vote privacy beyond the anonymity set of the tree, network metadata, coercion or receipt-freeness.
-- A multi-party trusted setup: `ctg zk build` runs a single-party dev ceremony. Anyone holding its toxic waste can forge proofs.
+- A trustless setup: `ctg zk build` runs a single-party dev ceremony; the deployed key comes from the ceremony in `docs/ceremony.md`, whose contributions so far are from one team member. Anyone holding every contribution's toxic waste can forge proofs.
 
 ## Size
 
