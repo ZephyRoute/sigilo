@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  // GitHub Pages serves the app under /<repo>/; local dev and preview stay at the root.
+  base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
   build: {
     target: "es2022",
