@@ -28,6 +28,10 @@
   <a href="docs/friction-log.md">Caatinga friction log</a>
 </p>
 
+<p align="center">
+  <a href="https://sigilo.acachete.xyz"><img alt="The Sigilo web app: a dark page with the headline One credential, one vote. No identity., a Cast a vote button, and a dot-matrix credential tree where one vote climbs to the root." src="docs/brand/app.jpg" width="900"></a>
+</p>
+
 ---
 
 A voter holds a credential issued by a registrar: birth date, nationality and expiry, bound to a secret only the voter

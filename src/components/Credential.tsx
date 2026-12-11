@@ -20,8 +20,9 @@ export function Credential(props: {
     <Section
       id="credential"
       step={1}
-      title="Credential"
-      lede="A passport-style credential held by the voter. It never leaves this page; only a proof about it does."
+      title="The credential."
+      sub="It never leaves this page."
+      lede="A passport-style credential held by the voter: birth date, nationality and expiry, bound to a secret. Pick one of the synthetic holders. Only a proof about it goes on chain."
     >
       <div className="credential-grid">
         <article className="doc" aria-label="Synthetic credential specimen">

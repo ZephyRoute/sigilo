@@ -6,7 +6,10 @@ import { Credential } from "./components/Credential";
 import { NotConfigured } from "./components/Empty";
 import { Eligibility } from "./components/Eligibility";
 import { Header } from "./components/Header";
+import { Hero } from "./components/Hero";
+import { HowItWorks } from "./components/HowItWorks";
 import { Limits } from "./components/Limits";
+import { Footer } from "./components/Footer";
 import { Vote } from "./components/Vote";
 import { readCurrentRoot, readParams, readRootCount, readTally, type ElectionParams } from "./lib/chain";
 import { parseRoute } from "./lib/route";
@@ -88,22 +91,17 @@ export default function App() {
   return (
     <>
       <Header network={network} view={route.view} />
+      {route.view === "voter" && (
+        <>
+          <Hero votes={tally?.reduce((a, b) => a + b, 0)} electionId={params?.election_id.toString()} />
+          <HowItWorks />
+        </>
+      )}
       <main id="main" className="wrap">
         {auditing && cfg !== null && <Auditor key={route.contract ?? "default"} dep={dep} initialId={route.contract} />}
         {route.view === "lab" && <Lab />}
         {auditing && cfg === null && <p role="status" className="muted">Loading configuration…</p>}
         {route.view === "voter" && <>
-        <section className="hero" aria-labelledby="hero-h">
-          <p className="kicker">Zero-knowledge voting on Soroban</p>
-          <h1 id="hero-h">Prove you may vote. Vote once. Reveal nothing else.</h1>
-          <p className="hero__lede">
-            This page walks a synthetic passport-style credential through a Merkle membership proof built with Groth16 over BLS12-381,
-            generated in your browser and verified by a smart contract on Stellar testnet. Then it tries to break the election.
-          </p>
-          <p className="hero__meta" role="note">
-            Synthetic data only. Single-party development setup. Not audited.
-          </p>
-        </section>
 
         {cfg === null && <p role="status" className="muted">Loading configuration…</p>}
         {cfg && cfg.status !== "ready" && <NotConfigured state={cfg.status} problems={cfg.problems} />}
@@ -127,15 +125,7 @@ export default function App() {
         <Limits />
         </>}
       </main>
-      <footer className="foot wrap">
-        <p>
-          Sigilo. Contracts: election{" "}
-          {shownDep ? <a href={`${shownDep.explorerBase}/contract/${shownDep.election}`} rel="noreferrer noopener" target="_blank">{shownDep.election.slice(0, 8)}…</a> : "not configured"}
-          , verifier{" "}
-          {shownDep ? <a href={`${shownDep.explorerBase}/contract/${shownDep.verifier}`} rel="noreferrer noopener" target="_blank">{shownDep.verifier.slice(0, 8)}…</a> : "not configured"}.
-          Testnet only.
-        </p>
-      </footer>
+      <Footer dep={shownDep} />
     </>
   );
 }

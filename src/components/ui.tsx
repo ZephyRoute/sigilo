@@ -2,15 +2,28 @@ import type { ReactNode } from "react";
 
 export const short = (s: string, head = 10, tail = 8) => (s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s);
 
-export function Section(props: { id: string; step?: number; title: string; lede?: ReactNode; children: ReactNode }) {
+/** Section divider in the page's ASCII register: `+-- 02 · TITLE ------------ sigilo --+`. Decorative. */
+export function Rule(props: { n?: number | string; label: string; tail?: string }) {
+  const num = props.n === undefined ? "" : `${String(props.n).padStart(2, "0")} \u00b7 `;
+  return (
+    <div className="rule" aria-hidden="true">
+      <span className="rule__l">+-- {num}{props.label.replace(/\.$/, "").toUpperCase()}</span>
+      <span className="rule__fill" />
+      <span className="rule__r">{props.tail ?? "sigilo"} --+</span>
+    </div>
+  );
+}
+
+export function Section(props: { id: string; step?: number; title: string; sub?: string; lede?: ReactNode; children: ReactNode }) {
   return (
     <section id={props.id} aria-labelledby={`${props.id}-h`} className="panel">
+      {props.step !== undefined && <Rule n={props.step + 1} label={props.title} />}
       <header className="panel__head">
-        {props.step !== undefined && <span className="panel__step" aria-hidden="true">{props.step}</span>}
-        <div>
-          <h2 id={`${props.id}-h`}>{props.title}</h2>
-          {props.lede && <p className="lede">{props.lede}</p>}
-        </div>
+        <h2 id={`${props.id}-h`}>
+          {props.title}
+          {props.sub && <span className="h-sub"> {props.sub}</span>}
+        </h2>
+        {props.lede && <p className="lede">{props.lede}</p>}
       </header>
       {props.children}
     </section>

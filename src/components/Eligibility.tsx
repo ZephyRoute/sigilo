@@ -12,7 +12,8 @@ export function Eligibility(props: { holder: Holder; onChainRoot: string | null 
     <Section
       id="eligibility"
       step={2}
-      title="Eligibility"
+      title="Eligibility."
+      sub="One root for everyone."
       lede="The registrar publishes one Merkle root of all eligible credentials. The voter holds the path from their leaf to that root."
     >
       <dl className="fields fields--roots">

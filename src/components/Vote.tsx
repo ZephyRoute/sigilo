@@ -126,7 +126,8 @@ export function Vote(props: {
     <Section
       id="vote"
       step={3}
-      title="Vote"
+      title="The vote."
+      sub="Proved here, counted once."
       lede="Pick a choice. The proof is generated here, in your browser, with snarkjs: the secret and birth date go into the witness and never leave this page. The demo holders are synthetic and their secrets are published in the repository, so they are not anonymous to anyone who reads it."
     >
       <fieldset className="choices" disabled={busy}>
