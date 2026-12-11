@@ -190,3 +190,37 @@ a project whose `package.json` has `"type": "module"`; fixtures/gen.sh copies `m
 holds the 3.7 KB key). On a fresh deployment the first vote is much more expensive than later ones (docs/costs.md). The
 rent part varied between runs on the same day, so it is reported as a range.
 
+
+## 24. `ctg zk import-ceremony` and `verify-ceremony` (3.16.0): worked, two notes
+
+What worked: importing an external ceremony took one command and failed loudly on the things that matter. It checks the
+signal count and curve against the compiled circuit, pins the SHA-256 of the zkey, verification key, r1cs, wasm and ptau in
+`ceremony.json`, and `verify-ceremony` reruns `snarkjs zkey verify` against the final powers of tau. That is exactly the
+check a reviewer would otherwise have to script (`docs/ceremony.md`).
+
+Two notes:
+
+- The manifest records `"type": "mpc-multi-party"` for any imported ceremony, including ours, whose `--participants` is 1.
+  A reader of `ceremony.json` alone could take the type as a claim. Suggested fix: derive the label from `--participants`,
+  or name the type after the source (`imported`) and keep the participant count as the only trust statement.
+- `--participants` is free text from the importer and is printed back as provenance. The CLI already says it is "recorded
+  at import, not independently checked"; the same sentence in `ceremony.json` itself would carry that caveat to whoever
+  reads the file without the CLI.
+
+## 25. 3.16.0 moved the snarkjs cache directory, and a test silently passed for the wrong reason
+
+`ctg zk build` on 3.16.0 installs snarkjs under `~/.caatinga/zk-tools/snarkjs-0.7.5-locked/` instead of
+`snarkjs-0.7.5/`. Our circuit test looked for the old path, fell back to a global `snarkjs` that CI does not have, and every
+spawn failed. Valid inputs then failed, which CI caught, but every negative test ("underage fails", "expired fails") passed
+because a failed spawn looked like a refused witness. Fixed on our side: the test uses the repository's pinned snarkjs and
+throws when the binary cannot start (`registrar/circuit.test.ts`). Suggested fix upstream: expose the resolved tool paths
+(for example `ctg zk doctor --json`) so projects do not hard-code cache layouts.
+
+## 26. The verifier template cannot range-check signals typed as `Fr`
+
+While fixing issue #339 upstream ([Dione-b/caatinga#399](https://github.com/Dione-b/caatinga/pull/399)) we found that
+`soroban-sdk` 27 reduces a `Bls12381Fr` modulo `r` when it is built or deserialized, so a contract that receives
+`Vec<Fr>` only ever sees the reduced value and cannot tell `x` from `x + r`. The issue's own reproduction
+(`Fr::from_u256(33 + r)`) reduces to 33 before the call. The check is only possible on the raw value: the PR takes
+`Vec<U256>` (the contract spec already encodes `Fr` as `u256`, so the on-chain interface is unchanged) and converts after
+the range check. Sigilo's contracts take 32-byte big-endian `BytesN<32>` for the same reason.
