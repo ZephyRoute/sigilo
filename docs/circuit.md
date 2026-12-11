@@ -70,5 +70,5 @@ Measured with circom 2.2.3 (`-p bls12381`) on Apple silicon:
 - `ctg zk prove`: about 2 s wall clock including witness generation
 - `ctg estimate verify`: 7 public signals, 65.42M CPU instructions (16.4% of the 400M limit), 294 KB memory
 
-Rebuild: `./scripts/enable-macos-arm64.sh` (Apple silicon), `ctg zk build eligible_vote`, `ctg zk prove eligible_vote`.
+Rebuild: `ctg zk build eligible_vote`, `ctg zk prove eligible_vote`.
 Regenerate the demo input: `bun registrar/cli.ts demo --out circuits/eligible_vote/input.json`. Tests: `bun test registrar`.

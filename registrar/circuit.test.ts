@@ -63,7 +63,7 @@ const stale =
 if (!built || stale) {
   console.warn(
     `\n[circuit.test.ts] SKIPPED: ${built ? "the build output is older than the circuit source" : "no build output in .artifacts/zk/eligible_vote"}.\n` +
-      "  Run: ./scripts/enable-macos-arm64.sh (Apple silicon only), npx ctg zk build eligible_vote, npx ctg zk prove eligible_vote, then rerun.\n",
+      "  Run: npx ctg zk build eligible_vote, npx ctg zk prove eligible_vote, then rerun.\n",
   );
 }
 

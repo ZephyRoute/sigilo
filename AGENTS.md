@@ -36,7 +36,7 @@ Use a throwaway target dir for Rust, for example `export CARGO_TARGET_DIR=/tmp/s
 | Fixture manifest | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` |
 | Diagrams | `python3 docs/diagrams/build.py --check` | `diagrams are up to date` |
 
-To run the skipped suites, build the circuit. It needs circom 2.1.9 or newer 2.x: Caatinga downloads it on Linux and Intel macOS; on Apple silicon install circom and run `./scripts/enable-macos-arm64.sh` (see `docs/friction-log.md` item 1).
+To run the skipped suites, build the circuit. It needs circom 2.1.9 or newer 2.x: Caatinga downloads it on Linux and Intel macOS; on Apple silicon it uses the circom on PATH (`cargo install --locked --git https://github.com/iden3/circom`), or the binary named by `CAATINGA_CIRCOM`. That fallback is Caatinga PR #375, sent from this project (`docs/friction-log.md` item 1).
 
 
 ```sh

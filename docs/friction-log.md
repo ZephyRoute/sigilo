@@ -1,9 +1,10 @@
 # Caatinga friction log
 
 Every issue hit while building on `@caatinga/cli` 3.14.0 (macOS 26 / Apple silicon, Node 22, bun 1.x,
-Stellar CLI 30.0.1, circom 2.2.3 from cargo). Dated 2026-11-27.
+Stellar CLI 30.0.1, circom 2.2.3 from cargo). Dated 2026-11-27. The project now runs on `@caatinga/cli` 3.16.0;
+entries resolved upstream since then say so in their heading.
 
-## 1. `ctg zk build` does not run on Apple silicon (blocking)
+## 1. `ctg zk build` does not run on Apple silicon (blocking; fixed upstream by our PR)
 
 ```
 $ npx ctg zk build eligible_vote
@@ -17,10 +18,15 @@ and `circom-macos-amd64`; `ensureCircom()` throws before any PATH lookup. The hi
 a circom on PATH is never used. iden3/circom v2.1.9 publishes no macOS arm64 asset, and the amd64 binary does not
 run here (`arch -x86_64 /usr/bin/true` fails: no Rosetta).
 
-Workaround used: `scripts/enable-macos-arm64.sh` adds a SHA-256 for `circom-macos-arm64` to the installed
-`@caatinga/zk` dist and seeds `~/.caatinga/zk-tools/circom/2.1.9/circom-macos-arm64` with the cargo-built circom.
-Must be re-run after every install. Suggested fix: consult PATH (and an env override such as `CAATINGA_CIRCOM`) before
-the pinned download.
+Workaround used on 3.14.0: a local script added a SHA-256 for `circom-macos-arm64` to the installed `@caatinga/zk`
+dist and seeded Caatinga's tool cache with the cargo-built circom, rerun after every install.
+
+Resolved: we reported it as [Dione-b/caatinga#374](https://github.com/Dione-b/caatinga/issues/374) and sent the fix,
+[Dione-b/caatinga#375](https://github.com/Dione-b/caatinga/pull/375) (merged 2026-11-27): when no release asset is pinned
+for the platform, `ctg zk build` falls back to the circom on PATH or to `CAATINGA_CIRCOM`. Sigilo moved to 3.16.0 and
+deleted the workaround script; on Apple silicon the build now prints
+`No pinned circom release for darwin-arm64; using circom 2.2.3 from circom` and takes about 16 seconds with a cached
+powers-of-tau file.
 
 ## 2. `ctg zk init` in an existing empty directory fails
 

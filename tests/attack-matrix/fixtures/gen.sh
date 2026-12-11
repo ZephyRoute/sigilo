@@ -4,7 +4,7 @@
 # `ctg zk build eligible_vote` produces and that the deployed verifier pins.
 #
 # Prerequisites (run from the repository root first):
-#   bun install && ./scripts/enable-macos-arm64.sh   # Apple silicon only
+#   bun install                                      # on Apple silicon, circom must be on PATH
 #   npx ctg zk build eligible_vote
 # Requires bun and snarkjs 0.7.x on PATH. Dev-only single-party setup: test data only.
 #

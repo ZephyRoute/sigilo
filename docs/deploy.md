@@ -56,7 +56,7 @@ that interval, then voting starts. Roots cannot be removed or revoked; to correc
 ## Steps
 
 ```sh
-bun install && ./scripts/enable-macos-arm64.sh      # Apple silicon only
+bun install                                         # on Apple silicon, circom must be on PATH
 npx ctg zk build eligible_vote                      # dev ceremony; produces the VK that gets pinned
 npx ctg build                                       # RUSTUP_TOOLCHAIN=1.99.1 keeps the WASM hash reproducible
 echo '{"version":2,"project":"sigilo","networks":{}}' > caatinga.artifacts.json   # ctg deploy needs the file
