@@ -14,7 +14,13 @@ const wasm = (crate: string) =>
   `${process.env.CARGO_TARGET_DIR ?? `./contracts/${crate}/target`}/wasm32v1-none/release/${crate}.wasm`;
 
 const now = Math.floor(Date.now() / 1000);
-const todayDays = Math.floor(now / 86_400) + 25_567; // days since 1900-01-01
+// Born on or before the same calendar day 18 years ago (UTC), as days since 1900-01-01. Calendar arithmetic, not
+// 18 * 365 plus a guessed leap-day count, so a voter who turns 18 today is eligible. The cutoff is fixed when the
+// election is deployed: someone who turns 18 during the voting window stays ineligible for that election.
+const today = new Date(now * 1000);
+const adultCutoffDays = Math.round(
+  (Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate()) - Date.UTC(1900, 0, 1)) / 86_400_000,
+);
 
 export default defineConfig({
   project: "sigilo",
@@ -44,8 +50,8 @@ export default defineConfig({
         opens_at: String(now + Number(process.env.ELECTION_OPENS_IN_SECONDS ?? 120)),
         closes_at: String(now + Number(process.env.ELECTION_HOURS ?? 48) * 3600),
         required_nationality: "76",
-        // Born on or before this day (days since 1900-01-01): 18 or older today.
-        min_birth_cutoff_days: String(todayDays - 18 * 365 - 5),
+        // Born on or before this day (days since 1900-01-01): 18 or older on the deploy date.
+        min_birth_cutoff_days: String(adultCutoffDays),
         choices: "2",
       },
     },

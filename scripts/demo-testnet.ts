@@ -141,7 +141,12 @@ expect(setRoot.ok, `set_root accepted, tx ${link(setRoot.tx)}`);
 say(`  root ${rootHex}`);
 
 // ---- voter: proofs via ctg zk prove -------------------------------------------------
-const todayDays = BigInt(Math.floor(Date.now() / 86_400_000) + 25_567);
+// `today_days` comes from the latest ledger close time, the clock the contract checks (`ledger_day`), never from this
+// machine: a skewed CI clock or a run that crosses UTC midnight would otherwise make every valid vote fail TodayMismatch.
+const latest = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }) })).json() as { result?: { closeTime?: string } };
+const closeTime = Number(latest.result?.closeTime);
+if (!Number.isFinite(closeTime) || closeTime <= 0) throw new Error("could not read the latest ledger close time from the RPC");
+const todayDays = BigInt(Math.floor(closeTime / 86_400) + 25_567);
 const original = readFileSync(INPUT, "utf8");
 function prove(election: bigint, vote: bigint, idx = 0) {
   const input = circuitInput(creds[idx], tree, idx, {
@@ -254,10 +259,11 @@ say("\n[5] cast_vote, voter 2 (different credential and nullifier, steady state)
 await castAndMeasure("voter 2", voter2, 0);
 
 say("\n[6] replay the same proof and nullifier");
+const before = [tally(0), tally(1)];
 r = vote(REGISTRAR, good.proof, good.sigs);
 say(`  second vote, same nullifier: ${r.error}`);
 expect(!r.ok && /Contract, #14/.test(r.error ?? ""), "replayed nullifier rejected with NullifierUsed (#14)");
-expect(tally(0) === 1 && tally(1) === 1, `tally unchanged: choice 0 = ${tally(0)}, choice 1 = ${tally(1)}`);
+expect(tally(0) === before[0] && tally(1) === before[1], `tally unchanged: choice 0 = ${tally(0)}, choice 1 = ${tally(1)}`);
 
 say(`\nsummary: ${failures.length === 0 ? "all checks passed" : `${failures.length} check(s) failed`}`);
 say(`verifier ${EXPLORER}/contract/${VERIFIER}`);
