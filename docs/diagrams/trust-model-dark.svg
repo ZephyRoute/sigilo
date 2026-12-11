@@ -2,7 +2,7 @@
 <title id="trust-model-dark-title">Trust model and limits</title>
 <desc id="trust-model-dark-desc">The registrar, the single-party proving setup and the deployer are trusted and not proven; the Groth16 proof, the election contract and the verifier contract enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote remain linkable.</desc>
 <style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
-<defs><marker id="trust-model-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#B6BBC4"/></marker><marker id="trust-model-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5FC4A4"/></marker></defs>
+<defs><marker id="trust-model-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#B6BBC4"/></marker><marker id="trust-model-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#E48B6C"/></marker></defs>
 <rect width="100%" height="100%" fill="#0C0E12"/>
 <rect x="24" y="48" width="288" height="336" rx="8" fill="rgba(246,247,248,0.02)" stroke="rgba(246,247,248,0.14)" stroke-width="0.8"/><rect x="40" y="40" width="137" height="16" rx="2" fill="#0C0E12"/><text x="108.5" y="52" fill="#8B919B" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">TRUSTED, NOT PROVEN</text>
 <rect x="336" y="48" width="288" height="336" rx="8" fill="rgba(246,247,248,0.02)" stroke="rgba(246,247,248,0.14)" stroke-width="0.8"/><rect x="352" y="40" width="181" height="16" rx="2" fill="#0C0E12"/><text x="442.5" y="52" fill="#8B919B" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">PROVEN OR CHECKED ON CHAIN</text>
@@ -36,12 +36,12 @@
 <text x="480.0" y="140.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">leaf is in a posted root</text>
 <text x="480.0" y="156.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">age, nationality, expiry</text>
 <rect x="352" y="184" width="256" height="88" rx="6" fill="#0C0E12"/>
-<rect x="352" y="184" width="256" height="88" rx="6" fill="rgba(95,196,164,0.14)" stroke="#5FC4A4" stroke-width="1.4"/>
-<rect x="360" y="192" width="58" height="14" rx="2" fill="none" stroke="#5FC4A4" stroke-opacity="0.5" stroke-width="0.8"/>
-<text x="389.0" y="202" fill="#5FC4A4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
+<rect x="352" y="184" width="256" height="88" rx="6" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.4"/>
+<rect x="360" y="192" width="58" height="14" rx="2" fill="none" stroke="#E48B6C" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="389.0" y="202" fill="#E48B6C" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
 <text x="480.0" y="225.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">election</text>
-<text x="480.0" y="244.0" fill="#5FC4A4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">root history, parameters, date</text>
-<text x="480.0" y="260.0" fill="#5FC4A4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">window, nullifier used once</text>
+<text x="480.0" y="244.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">root history, parameters, date</text>
+<text x="480.0" y="260.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">window, nullifier used once</text>
 <rect x="352" y="288" width="256" height="88" rx="6" fill="#0C0E12"/>
 <rect x="352" y="288" width="256" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
 <rect x="360" y="296" width="58" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
@@ -79,7 +79,7 @@
 <text x="124" y="538" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Trusted, not enforced</text>
 <rect x="295" y="526" width="20" height="14" rx="3" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
 <text x="323" y="538" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Enforced by proof or contract</text>
-<rect x="549" y="526" width="20" height="14" rx="3" fill="rgba(95,196,164,0.14)" stroke="#5FC4A4" stroke-width="1.2"/>
+<rect x="549" y="526" width="20" height="14" rx="3" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.2"/>
 <text x="577" y="538" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Where the checks run</text>
 <rect x="742" y="526" width="20" height="14" rx="3" fill="#15181E" stroke="#B6BBC4" stroke-width="1"/>
 <text x="770" y="538" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Visible to an observer</text>

@@ -2,7 +2,7 @@
 <title id="public-signals-title">Public signals layout</title>
 <desc id="public-signals-desc">The seven public signals in order are root, nullifier, election_id, vote, min_birth_cutoff_days, required_nationality and today_days; the voter originates the nullifier and the vote, the registrar originates the root, the election parameters supply the election id, cutoff and nationality, and the ledger supplies the day, and cast_vote checks every one of them.</desc>
 <style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
-<defs><marker id="public-signals-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4B515B"/></marker><marker id="public-signals-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E6B57"/></marker></defs>
+<defs><marker id="public-signals-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4B515B"/></marker><marker id="public-signals-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15181E"/></marker></defs>
 <rect width="100%" height="100%" fill="#F6F7F8"/>
 <text x="32" y="76" fill="#646A73" font-size="10" letter-spacing="0.12em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">SIGNAL AND WHAT IT BINDS</text>
 <text x="748" y="76" fill="#646A73" font-size="10" letter-spacing="0.12em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">CHECKED BY CAST_VOTE</text>
@@ -23,8 +23,8 @@
 <text x="72" y="134" fill="#15181E" font-size="13" font-weight="500" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">root</text>
 <text x="72" y="152" fill="#4B515B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">Merkle root of the credential tree</text>
 <rect x="404" y="124" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="404" y="124" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="440.0" y="142" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="404" y="124" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="440.0" y="142" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <rect x="488" y="124" width="72" height="28" rx="4" fill="#F6F7F8"/>
 <rect x="488" y="124" width="72" height="28" rx="4" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
 <text x="524.0" y="142" fill="#4B515B" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">RELAYS</text>
@@ -37,8 +37,8 @@
 <text x="72" y="204" fill="#4B515B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">Poseidon2(secret, election_id)</text>
 <text x="440.0" y="195" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <rect x="488" y="176" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="488" y="176" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="524.0" y="194" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="488" y="176" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="524.0" y="194" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="608.0" y="195" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="692.0" y="195" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="748" y="186" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">not stored yet</text>
@@ -52,8 +52,8 @@
 <rect x="488" y="228" width="72" height="28" rx="4" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
 <text x="524.0" y="246" fill="#4B515B" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">RELAYS</text>
 <rect x="572" y="228" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="572" y="228" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="608.0" y="246" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="572" y="228" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="608.0" y="246" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="692.0" y="247" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="748" y="238" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">equals the election id</text>
 <text x="748" y="256" fill="#646A73" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">ElectionIdMismatch (9)</text>
@@ -62,8 +62,8 @@
 <text x="72" y="308" fill="#4B515B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">the chosen option, 0 to 7</text>
 <text x="440.0" y="299" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <rect x="488" y="280" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="488" y="280" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="524.0" y="298" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="488" y="280" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="524.0" y="298" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="608.0" y="299" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="692.0" y="299" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="748" y="290" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">below the choice count</text>
@@ -77,8 +77,8 @@
 <rect x="488" y="332" width="72" height="28" rx="4" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
 <text x="524.0" y="350" fill="#4B515B" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">RELAYS</text>
 <rect x="572" y="332" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="572" y="332" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="608.0" y="350" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="572" y="332" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="608.0" y="350" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="692.0" y="351" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="748" y="342" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">equals the stored cutoff</text>
 <text x="748" y="360" fill="#646A73" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">CutoffMismatch (10)</text>
@@ -90,8 +90,8 @@
 <rect x="488" y="384" width="72" height="28" rx="4" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
 <text x="524.0" y="402" fill="#4B515B" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">RELAYS</text>
 <rect x="572" y="384" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="572" y="384" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="608.0" y="402" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="572" y="384" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="608.0" y="402" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="692.0" y="403" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <text x="748" y="394" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">equals the stored value</text>
 <text x="748" y="412" fill="#646A73" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">NationalityMismatch (11)</text>
@@ -105,15 +105,15 @@
 <text x="524.0" y="454" fill="#4B515B" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">RELAYS</text>
 <text x="608.0" y="455" fill="#646A73" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">-</text>
 <rect x="656" y="436" width="72" height="28" rx="4" fill="#F6F7F8"/>
-<rect x="656" y="436" width="72" height="28" rx="4" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
-<text x="692.0" y="454" fill="#1B4A3C" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
+<rect x="656" y="436" width="72" height="28" rx="4" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
+<text x="692.0" y="454" fill="#2A303A" font-size="10" letter-spacing="0.04em" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">ORIGIN</text>
 <text x="748" y="446" fill="#15181E" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">ledger day or the next</text>
 <text x="748" y="464" fill="#646A73" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="start">TodayMismatch (13)</text>
 <text x="24" y="512" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Each signal is a 32-byte big-endian field element below the field order r, else NonCanonicalSignal (7).</text>
 <text x="24" y="536" fill="#4B515B" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">The proof binds all seven to the private secret, credential and path; a tampered value fails as InvalidProof (15).</text>
 <line x1="32" y1="572" x2="928" y2="572" stroke="rgba(21,24,30,0.12)" stroke-width="0.8"/>
 <text x="32" y="600" fill="#4B515B" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
-<rect x="96" y="590" width="20" height="14" rx="3" fill="#CFE6DC" stroke="#1E6B57" stroke-width="1"/>
+<rect x="96" y="590" width="20" height="14" rx="3" fill="#E48B6C" stroke="#15181E" stroke-width="1"/>
 <text x="124" y="602" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Where the value comes from (election: its stored parameter)</text>
 <rect x="552" y="590" width="20" height="14" rx="3" fill="#ECEEF1" stroke="#4B515B" stroke-width="1"/>
 <text x="580" y="602" fill="#15181E" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Voter copies it into the proof</text>
