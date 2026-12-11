@@ -44,8 +44,8 @@ Optional full path (circuit build, browser-library tests): see [AGENTS.md](../AG
 | 15 | Attack matrix (24 cases in `tests/attack-matrix/src/matrix.rs`, real proofs, fixtures committed) | the list in section 3 | `cargo +1.99.1 test --manifest-path tests/attack-matrix/Cargo.toml` | `test result: ok`, 0 failed | CI and Local |
 | 16 | The unpinned template verifier accepts the attacker-key proof and the alias (negative control), the hardened one does not | `tests/template-verifier`; matrix `negative_control_*` `:353`, `:419` | `cargo +1.99.1 test --manifest-path tests/template-verifier/Cargo.toml`; matrix tests | pass | CI |
 | 17 | Fixtures match the circuit sources | `tests/deployed/manifest.json` | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` | CI and Local |
-| 18 | Committed deployed key hashes to `65b73b7f...0250` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it but is not in CI |
-| 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CAFYOFJGYV4QQASGMP5OS46OMCQFXU6GYGV5VSTJ6MLJPNMRIGBUWLQB` (read-only, no key) | `vk_hash()` `65b73b7f...0250 [MATCH]`, `signal_count()` 7, `current_root()` `537e443a...`, registrar `GCHSJ2ZP...` | Local on 2026-11-27. WASM hashes checked on 2026-11-30: the verifier is byte-identical to `main`; this election is the build of `07eddbd`, not `main` (section 8) |
+| 18 | Committed deployed key hashes to `53431539...ada9` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it and runs in CI |
+| 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CANYULZ6NEBDHMS47MS6CSW2VBUB67JKAVRHKIO26FM5GKOYUVJECDJG` (read-only, no key) | `vk_hash()` `53431539...ada9 [MATCH]`; verifier WASM `0506bd43...af21 [MATCH]` and election WASM `89ff0439...5ce8 [MATCH]` against a local Rust 1.99.1 build; `signal_count()` 7; `root_count()` 2 (cohort and showcase roots) | Local on 2026-12-11, after the redeploy with the ceremony key |
 | 20 | Testnet transcript 1 is real (`docs/testnet-transcript.md`) | transaction hashes in that file | `curl -s https://horizon-testnet.stellar.org/transactions/<hash>` | see section 4 | Local (all 3 transaction hashes in that file are successful on Horizon) |
 | 21 | Testnet transcript 2, anonymous vote (`docs/testnet-transcript-anonymous.md`): source account is a throwaway, not the registrar | same | Horizon for cast tx `bacb7559...` and `set_root` tx `41dc06ec...` | cast source `GAOC4JF7...` (ephemeral), `set_root` source `GBYT4WHR...` (registrar), different | Local |
 | 22 | Anonymous submission code: fresh key, friendbot funding with backoff, no resend on contract rejection | `src/lib/anon.ts`; `docs/web.md` "Anonymous submission" | `bun test tests/web/anon.test.ts` (mocked network) | pass | Local (bun 1.3.14); the live path is the e2e transcript above. The browser UI was driven on 2026-11-30: an anonymous vote from the page was recorded and a second submit was refused with `NullifierUsed` (section 8). Freighter is Not verified |
@@ -165,3 +165,19 @@ The fresh lab election is not written to `src/lib/lab.target.json`: the committe
 
 On Windows with `core.autocrlf=true`, `bun scripts/circuit-manifest.ts --check` and the manifest test in `tests/web` failed on
 unchanged files because the checkout wrote CRLF (fixed in #2 with `.gitattributes`).
+
+## 9. Verification pass 2026-12-11
+
+Same machine (macOS, Apple silicon), Rust 1.99.1, bun 1.3.14, `@caatinga/cli` 3.16.0, circom 2.2.3 from PATH.
+
+| What | Result |
+|---|---|
+| `npx ctg zk build eligible_vote` on Apple silicon with no workaround | builds in about 16 s; prints `No pinned circom release for darwin-arm64; using circom 2.2.3 from circom` |
+| `bun scripts/ceremony.ts verify` | `Powers of Tau Ok!` and `ZKey Ok!`; both beacons and the final zkey hash match `ceremony/transcript.json` |
+| `npx ctg zk verify-ceremony eligible_vote` | artifact hashes match, `snarkjs zkey verify` passes, verification key matches the zkey; provenance records 1 participant |
+| `bun scripts/fetch-ceremony.ts` | the three release files match the transcript, and the key matches `tests/deployed/vk.json` |
+| `bun run e2e:anonymous` | all checks pass: 48 credentials, 35 eligible, 3 anonymous votes from three one-time accounts, replay refused with `NullifierUsed`, 7 of 7 auditor checks pass ([transcript](testnet-transcript-anonymous.md)) |
+| `bun run demo:testnet` | all checks pass ([transcript](testnet-transcript.md)) |
+| `bun scripts/record-attack-lab.ts` against lab election `CB5L35NN...` | 13 of 13 cases return the expected result |
+| `bun scripts/audit-election.ts CANYULZ6...` | `vk_hash()`, verifier WASM and election WASM all MATCH a local build |
+| `npx bun@1.3.14 test tests/web` with `public/zk` from the release | 0 fail; the real-circuit witness tests run instead of skipping |

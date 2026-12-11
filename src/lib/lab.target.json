@@ -1,17 +1,17 @@
 {
-  "election": "CA3HZD3XWBRR4OODY333V36MT57SQGZ4Q5JZOWEJOYFU4IJCLNJNT6U2",
-  "verifier": "CAF6ZPASFWB4AMYA6HICWZURBGZSOZ2VIXI5RU5JUPVNBEGQIYGAXVYT",
+  "election": "CB5L35NN3TG5CPQWFOC2IWRYSG57JLHECH3B7RHTBGG2XJNRRTIWEAEM",
+  "verifier": "CBS6H42MF754CVYU77I5H2RTN7ZAC3P74GIXGNROMBX5RJT7QSPQRBXA",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "explorerBase": "https://stellar.expert/explorer/testnet",
   "electionId": "21",
-  "vkHash": "4a874cccd577c05886e3c5bae126923a134eee46c3f2c58843129aaa5790698d",
-  "deployedAt": "2026-11-27T19:28:20.482Z",
-  "closesAt": 1798399590,
+  "vkHash": "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9",
+  "deployedAt": "2026-12-11T06:46:07.420Z",
+  "closesAt": 1802155463,
   "validHolder": 4,
   "replayHolder": 0,
   "replayVote": {
-    "tx": "c6ca59c6d7dad8b9bad6a7471e09cf8111d5e5ce4816f6a6cfc18579fd2581d3",
-    "ledger": 5956811
+    "tx": "b9c350a4e9d49093b4bf813f5505e97f53642392e291fd11e96667dc8d112bb0",
+    "ledger": 6189583
   }
 }

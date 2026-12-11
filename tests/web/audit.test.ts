@@ -8,7 +8,7 @@ import { collectEvents, cursorLedger } from "../../src/lib/eventPaging.ts";
 
 const n = (i: number) => i.toString(16).padStart(64, "0");
 const vote = (i: number, choice: number): VoteEvent => ({ nullifier: n(i), choice, ledger: 100 + i, txHash: `tx${i}` });
-const REF = "65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250";
+const REF = "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9";
 const ROOT = n(900);
 
 function snap(over: Partial<AuditSnapshot> = {}): AuditSnapshot {

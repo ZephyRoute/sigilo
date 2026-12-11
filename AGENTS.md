@@ -51,7 +51,7 @@ Known issue: with `public/zk` present, `bun test tests/web` on bun 1.4.5 fails t
 
 ## Deployed key and proof
 
-`tests/deployed/vk.json` is the verification key of the testnet demo verifier; its Soroban-layout SHA-256 is `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250` (`bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`).
+`tests/deployed/vk.json` is the verification key of the testnet demo verifier; its Soroban-layout SHA-256 is `53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9` (`bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`).
 `tests/deployed/proof.json` and `public.json` are a public proof for that key (default demo input, not a cast vote). `tests/deployed/manifest.json` pins the SHA-256 of the circuit sources and every committed fixture. `ctg zk build` makes a new key every run, so a rebuild never matches this hash.
 
 ## Conventions

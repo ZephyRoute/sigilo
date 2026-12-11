@@ -10,7 +10,7 @@ import { vkHash } from "../../scripts/vk.ts";
 // The attack-matrix key (tests/attack-matrix/fixtures/vk.json, hash 768fd658...) is a different development key
 // by design; this one is the key whose hash the deployed verifier returns from vk_hash().
 const DEPLOYED = "tests/deployed";
-const DEPLOYED_HASH = "65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250";
+const DEPLOYED_HASH = "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9";
 
 describe("deployed demo key", () => {
   test("hash recomputed from the committed key equals the on-chain vk_hash", () => {
