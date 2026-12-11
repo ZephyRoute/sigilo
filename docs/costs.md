@@ -10,6 +10,10 @@ signals, election contract calling the immutable verifier. Method: build the tra
 | Voter 1, first vote after deploy | 70,222,634 (17.6% of 400M) | 236 | 5 / 2 | 2,800,413 stroops | 2,434,625 stroops (0.2435 XLM) |
 | Voter 2, steady state | 70,221,235 (17.6% of 400M) | 236 | 5 / 2 | 399,209 stroops | 346,616 stroops (0.0347 XLM) |
 
+A second run on 2026-12-11 with the ceremony key (`docs/testnet-transcript.md`) measured the same instructions (70,238,949 and
+70,237,654) and charged 3,907,400 stroops (0.39 XLM) for the first vote and 540,339 stroops (0.054 XLM) in steady state; the
+difference is rent (512,303 stroops of the steady-state fee), which follows network state.
+
 Fee composition of the charged fee: non-refundable resource fee 27,481 stroops (instructions, bytes, events); the rest is
 refundable and almost all rent (`rentFeeCharged` 2,406,594 for voter 1 and 318,585 for voter 2). The first vote pays more
 because `cast_vote` extends the TTL of the election instance and of the verifier instance (3.7 KB with the key) to 60 days

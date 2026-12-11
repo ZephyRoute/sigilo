@@ -116,7 +116,11 @@ say(`- vk hash on chain, verifier vk_hash(): ${onChainVkHex}`);
 say(`- vk hash of the committed reference deployment (tests/deployed/vk.json): ${committedHash}`);
 expect(onChainVkHex === deployedVkHash, "on-chain vk_hash() equals the hash of the key that was deployed");
 const sameAsCommitted = deployedVkHash === committedHash;
-say(`- note: the circuit source is unchanged but \`ctg zk build\` reruns the development ceremony, so this key ${sameAsCommitted ? "equals" : "differs from"} the committed one. The auditor below is given the hash of the key deployed here as its reference.`);
+say(
+  sameAsCommitted
+    ? "- note: the key deployed here is the committed ceremony key (tests/deployed/vk.json, docs/ceremony.md)."
+    : "- note: the key deployed here is not the committed one (a fresh `ctg zk build` makes a new development key), so the auditor below is given the hash of the key deployed here as its reference.",
+);
 
 // ---- registrar issues a cohort of synthetic credentials and posts one root -------------------------------
 // Each member runs voterKeygen() and hands the registrar only its commitment, as a real voter would. Secrets live in
