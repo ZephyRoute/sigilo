@@ -1,0 +1,106 @@
+{
+  "circuit": "eligible_vote",
+  "curve": "bls12-381",
+  "power": 15,
+  "snarkjs": "0.7.6",
+  "steps": [
+    {
+      "phase": 1,
+      "kind": "init",
+      "file": "pot_0000.ptau",
+      "sha256": "36de9f9ab2788b42b3e037a9907b9a07e8f81858d0032677662723798bd19f5e",
+      "at": "2026-12-11T06:23:17.194Z"
+    },
+    {
+      "phase": 1,
+      "kind": "contribution",
+      "file": "pot_0001.ptau",
+      "name": "salazarsebas, contribution 1",
+      "sha256": "826bde3a1e5a182b2b8e37790b92b27e7fe111076dfd03ec9f0a349a1a49d595",
+      "at": "2026-12-11T06:23:35.641Z"
+    },
+    {
+      "phase": 1,
+      "kind": "contribution",
+      "file": "pot_0002.ptau",
+      "name": "salazarsebas, contribution 2",
+      "sha256": "15c1cfcf8d243903cd2645b73e91979814d5420b0d26e5bb66a4f2070b982276",
+      "at": "2026-12-11T06:23:53.460Z"
+    },
+    {
+      "phase": 1,
+      "kind": "beacon",
+      "file": "pot_beacon.ptau",
+      "beacon": {
+        "ledger": 6189357,
+        "hash": "a61deffabec7167e142055702e0f22132e35735a24b176680b704372fc326de1",
+        "iterationsExp": 10,
+        "announcedIn": {
+          "tx": "84da535ef7f82157df1c0fa485130abf07f11ee7f5ace80c291c096f853c9816",
+          "ledger": 6189322,
+          "memo": "sigilo p1 beacon 6189357"
+        }
+      },
+      "sha256": "1e74e5dc6f92e4649e05d6525f7d5b3b04701b527ad4a15b1e0150031cfb9443",
+      "at": "2026-12-11T06:27:36.888Z"
+    },
+    {
+      "phase": 1,
+      "kind": "prepare",
+      "file": "pot_final.ptau",
+      "sha256": "5fd208c80da266db9b2710137181eda8d0cdd76c91ca98e763ff4ac1701fe911",
+      "at": "2026-12-11T06:32:26.400Z"
+    },
+    {
+      "phase": 2,
+      "kind": "setup",
+      "file": "circuit_0000.zkey",
+      "sha256": "c2ed336d5729a224b539c32c6ed1e59f913d1348ea3949a0f517c0d2b8985913",
+      "at": "2026-12-11T06:32:34.769Z"
+    },
+    {
+      "phase": 2,
+      "kind": "contribution",
+      "file": "circuit_0001.zkey",
+      "name": "salazarsebas, contribution 1",
+      "contributionHash": "26a4addb87b00f35a524539151585718a1c372e8c84167b7010be604f2665da8cfcdcb895e49906b5312e00a30ac6ec28267278f5c5f9acee3a912b3bce847cb",
+      "sha256": "0d14ba4613a0c8dc3d86bc89e0f449d0630cc1b14d9b494561f93abdbf515b88",
+      "at": "2026-12-11T06:32:36.728Z"
+    },
+    {
+      "phase": 2,
+      "kind": "contribution",
+      "file": "circuit_0002.zkey",
+      "name": "salazarsebas, contribution 2",
+      "contributionHash": "c65873aef5c286a6c6b9d87d5fd15e4d2933f313aeb93d21b1a88da666b9e685c4a9e2c7021a6abad13ca2b29ccbca30b270ba857a22343f1caa5f7c2c2b748b",
+      "sha256": "78deb9ac7c884ba1dcfafa28e0b41287140221cc33bda450d215a4881a4b3f65",
+      "at": "2026-12-11T06:32:38.698Z"
+    },
+    {
+      "phase": 2,
+      "kind": "beacon",
+      "file": "circuit_final.zkey",
+      "beacon": {
+        "ledger": 6189458,
+        "hash": "a04eea21b43fed64dbee8993ad98d264c4b88a9176d13cea58989288f2cb653d",
+        "iterationsExp": 10,
+        "announcedIn": {
+          "tx": "06cdfb6d144825ca0ec205b913651fbb555fc55599d6203f7d2c7294da364339",
+          "ledger": 6189423,
+          "memo": "sigilo p2 beacon 6189458"
+        }
+      },
+      "sha256": "b4c57ba144e834582de2c51f0fac8d84a0fe4a193daaf91eef0848cb9771bc77",
+      "at": "2026-12-11T06:35:47.582Z"
+    }
+  ],
+  "r1csSha256": "df0c5adb20e1dc21d4a005c176b4f208daac9cffba1b185508fca7a808fa23b4",
+  "final": {
+    "zkeySha256": "b4c57ba144e834582de2c51f0fac8d84a0fe4a193daaf91eef0848cb9771bc77",
+    "verificationKeySha256": "4af9cb3b17365905542ede9ba95eb18636048daad5d5dcb8235a49e65e1b1ce6",
+    "vkHash": "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9",
+    "ptauSha256": "5fd208c80da266db9b2710137181eda8d0cdd76c91ca98e763ff4ac1701fe911",
+    "wasmSha256": "3afe2a0b6233f378f9aaa4ce4bbfb478c484f0307290ffe775b0e26bdfe462ba",
+    "r1csSha256": "df0c5adb20e1dc21d4a005c176b4f208daac9cffba1b185508fca7a808fa23b4"
+  }
+}

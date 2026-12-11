@@ -69,7 +69,8 @@ export function Vote(props: {
     setPhase("simulating");
     setError(null);
     try {
-      setSim(await simulateCast(dep, account ?? undefined, proofToBytes(proved.proof), signalsToBytes(proved.publicSignals)));
+      // The read-only source keeps the wallet address away from the RPC node unless the voter chose the wallet path.
+      setSim(await simulateCast(dep, useWallet && account ? account : undefined, proofToBytes(proved.proof), signalsToBytes(proved.publicSignals)));
     } catch (e) {
       setError(explainChainError(e instanceof Error ? e.message : String(e)));
     } finally {
@@ -126,7 +127,7 @@ export function Vote(props: {
       id="vote"
       step={3}
       title="Vote"
-      lede="Pick a choice. The proof is generated here, in your browser, with snarkjs. Your secret and birth date are never sent anywhere."
+      lede="Pick a choice. The proof is generated here, in your browser, with snarkjs: the secret and birth date go into the witness and never leave this page. The demo holders are synthetic and their secrets are published in the repository, so they are not anonymous to anyone who reads it."
     >
       <fieldset className="choices" disabled={busy}>
         <legend>Choice</legend>

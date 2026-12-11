@@ -15,6 +15,17 @@ const bytes = (h: string) => nativeToScVal(Uint8Array.from(h.match(/../g) ?? [],
 export const referenceVkHash = () => vkHashHex(deployedVk as unknown as SnarkjsVk);
 
 const NULLIFIER_QUERY_CAP = 200;
+/** Parallel simulations against the public RPC node; a larger burst gets rate limited. */
+const READ_CONCURRENCY = 6;
+
+/** Runs `work` over `items` with at most `limit` calls in flight. */
+async function pool<T>(items: T[], limit: number, work: (item: T) => Promise<void>) {
+  let next = 0;
+  const lane = async () => {
+    while (next < items.length) await work(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+}
 const EVENT_PAGE = 200;
 
 async function readEvents(d: Deployment, electionId: bigint) {
@@ -54,7 +65,7 @@ export async function loadAuditSnapshot(d: Deployment): Promise<AuditLoad> {
   const rootCount = Number(await read<number>(d, "root_count"));
   const [tally, roots, current, chainVk] = await Promise.all([
     Promise.all(Array.from({ length: params.choices }, async (_, c) => Number(await read<number>(d, "tally", [u32(c)])))),
-    Promise.all(Array.from({ length: rootCount }, async (_, i) => hex(await read<unknown>(d, "root_at", [u32(i)]).catch(() => null)))),
+    Promise.all(Array.from({ length: rootCount }, async (_, i) => read<unknown>(d, "root_at", [u32(i)]).then(hex, () => undefined))),
     read<unknown>(d, "current_root").catch(() => null),
     read<unknown>(d, "vk_hash", [], params.verifier).catch(() => null),
   ]);
@@ -72,13 +83,13 @@ export async function loadAuditSnapshot(d: Deployment): Promise<AuditLoad> {
     eventsError = e instanceof Error ? e.message : String(e);
   }
 
+  // A failed read leaves the nullifier out of the map, so the check reports it as not queried (unknown), never as unused.
   const nullifierUsed: Record<string, boolean> = {};
   if (votes) {
-    await Promise.all(
-      votes.slice(0, NULLIFIER_QUERY_CAP).map(async (v) => {
-        nullifierUsed[v.nullifier] = Boolean(await read<boolean>(d, "nullifier_used", [bytes(v.nullifier)]).catch(() => false));
-      }),
-    );
+    await pool(votes.slice(0, NULLIFIER_QUERY_CAP), READ_CONCURRENCY, async (v) => {
+      const used = await read<boolean>(d, "nullifier_used", [bytes(v.nullifier)]).catch(() => undefined);
+      if (used !== undefined) nullifierUsed[v.nullifier] = Boolean(used);
+    });
   }
 
   return {
@@ -93,7 +104,9 @@ export async function loadAuditSnapshot(d: Deployment): Promise<AuditLoad> {
       tally,
       rootCount,
       currentRoot: hex(current),
-      roots,
+      // `undefined` marks a root_at read that failed on the RPC side; null is a root the contract does not hold.
+      roots: roots.map((r) => r ?? null),
+      rootReadFailures: roots.filter((r) => r === undefined).length,
       votes,
       rootEvents,
       // The first root_set of an election is emitted before the window opens; seeing index 0 means the node's history reaches it.

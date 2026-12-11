@@ -161,6 +161,11 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit
 
+      # The deployed key's wasm, zkey and verification key, hash-checked against ceremony/transcript.json. With them
+      # present the real-circuit witness tests in tests/web run instead of skipping.
+      - name: Fetch the ceremony proving artifacts
+        run: bun scripts/fetch-ceremony.ts
+
       - name: Web library tests
         run: bun test tests/web
 

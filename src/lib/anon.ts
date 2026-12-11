@@ -68,7 +68,7 @@ export function signerFor(kp: Keypair, networkPassphrase: string) {
 }
 
 /** Only the "account not visible yet" case is retried; a contract rejection or a failed transaction must not be resent. */
-export const isAccountNotVisibleYet = (e: Error) => /account not found|not found|404/i.test(e.message);
+export const isAccountNotVisibleYet = (e: Error) => /^account not found/i.test(e.message);
 
 export interface AnonymousDeps {
   newKeypair?: () => Keypair;

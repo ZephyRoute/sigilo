@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "recordedAt": "2026-11-27T19:28:29.322Z",
+  "recordedAt": "2026-12-11T06:46:11.596Z",
   "network": "Stellar testnet",
-  "election": "CA3HZD3XWBRR4OODY333V36MT57SQGZ4Q5JZOWEJOYFU4IJCLNJNT6U2",
-  "verifier": "CAF6ZPASFWB4AMYA6HICWZURBGZSOZ2VIXI5RU5JUPVNBEGQIYGAXVYT",
+  "election": "CB5L35NN3TG5CPQWFOC2IWRYSG57JLHECH3B7RHTBGG2XJNRRTIWEAEM",
+  "verifier": "CBS6H42MF754CVYU77I5H2RTN7ZAC3P74GIXGNROMBX5RJT7QSPQRBXA",
   "electionId": "21",
-  "startLedger": 5956812,
+  "startLedger": 6189583,
   "rows": [
     {
       "id": "valid-control",
@@ -19,8 +19,8 @@
         "name": "Accepted"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:26.705Z",
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:09.479Z",
       "evidence": [
         "Tally before 0, 1, after 0, 1.",
         "nullifier_used for this credential after the simulation: false."
@@ -39,8 +39,8 @@
         "raw": "HostError: Error(Contract, #15)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:26.814Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:09.600Z"
     },
     {
       "id": "wrong-vote",
@@ -55,8 +55,8 @@
         "raw": "HostError: Error(Contract, #15)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:26.925Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:09.718Z"
     },
     {
       "id": "other-statement",
@@ -71,8 +71,8 @@
         "raw": "HostError: Error(Contract, #15)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.308Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:10.585Z"
     },
     {
       "id": "garbled-proof",
@@ -87,8 +87,8 @@
         "raw": "HostError: Error(Contract, #15)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.425Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:10.705Z"
     },
     {
       "id": "non-canonical",
@@ -103,8 +103,8 @@
         "raw": "HostError: Error(Contract, #7)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.519Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:10.808Z"
     },
     {
       "id": "unknown-root",
@@ -119,8 +119,8 @@
         "raw": "HostError: Error(Contract, #8)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.702Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:10.961Z"
     },
     {
       "id": "wrong-election",
@@ -135,8 +135,8 @@
         "raw": "HostError: Error(Contract, #9)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.798Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.073Z"
     },
     {
       "id": "wrong-cutoff",
@@ -151,8 +151,8 @@
         "raw": "HostError: Error(Contract, #10)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.896Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.178Z"
     },
     {
       "id": "wrong-nationality",
@@ -167,8 +167,8 @@
         "raw": "HostError: Error(Contract, #11)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:28.997Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.281Z"
     },
     {
       "id": "stale-date",
@@ -183,8 +183,8 @@
         "raw": "HostError: Error(Contract, #13)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:29.099Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.385Z"
     },
     {
       "id": "replay",
@@ -199,8 +199,8 @@
         "raw": "HostError: Error(Contract, #14)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:29.226Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.492Z"
     },
     {
       "id": "set-root",
@@ -215,8 +215,8 @@
         "raw": "HostError: Error(Auth, InvalidAction)"
       },
       "verdict": "pass",
-      "ledger": 5956812,
-      "at": "2026-11-27T19:28:29.322Z"
+      "ledger": 6189583,
+      "at": "2026-12-11T06:46:11.596Z"
     }
   ]
 }

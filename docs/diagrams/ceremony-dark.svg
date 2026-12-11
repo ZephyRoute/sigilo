@@ -1,0 +1,100 @@
+<svg viewBox="0 0 960 724" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ceremony-dark-title ceremony-dark-desc">
+<title id="ceremony-dark-title">Trusted setup ceremony with Stellar beacons</title>
+<desc id="ceremony-dark-desc">Phase 1 creates BLS12-381 powers of tau, takes two local contributions and finishes with a beacon: the hash of a Stellar testnet ledger announced in an earlier transaction memo. Phase 2 runs the Groth16 setup for the circuit, takes two contributions and a second beacon. Caatinga imports and verifies the final key, which is fixed in the verifier contract at deployment.</desc>
+<style>@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');</style>
+<defs><marker id="ceremony-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#B6BBC4"/></marker><marker id="ceremony-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#E48B6C"/></marker></defs>
+<rect width="100%" height="100%" fill="#0C0E12"/>
+<rect x="24" y="48" width="680" height="136" rx="8" fill="rgba(246,247,248,0.02)" stroke="rgba(246,247,248,0.14)" stroke-width="0.8"/><rect x="40" y="40" width="156" height="16" rx="2" fill="#0C0E12"/><text x="118.0" y="52" fill="#8B919B" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">PHASE 1, POWERS OF TAU</text>
+<rect x="24" y="224" width="680" height="136" rx="8" fill="rgba(246,247,248,0.02)" stroke="rgba(246,247,248,0.14)" stroke-width="0.8"/><rect x="256" y="216" width="144" height="16" rx="2" fill="#0C0E12"/><text x="328.0" y="228" fill="#8B919B" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">PHASE 2, CIRCUIT KEY</text>
+<rect x="24" y="400" width="680" height="136" rx="8" fill="rgba(246,247,248,0.02)" stroke="rgba(246,247,248,0.14)" stroke-width="0.8"/><rect x="256" y="392" width="131" height="16" rx="2" fill="#0C0E12"/><text x="321.5" y="404" fill="#8B919B" font-size="10" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">CAATINGA AND CHAIN</text>
+<path d="M232,116 L260,116" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M452,116 L480,116" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M232,292 L260,292" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M452,292 L480,292" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M736,248 L728,248 Q720,248 720,240 L720,124 Q720,116 712,116 L672,116" fill="none" stroke="#B6BBC4" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M736,280 L726.0,280.0 Q720,280 720.0,286.0 L720.0,286.0 Q720,292 714.0,292.0 L672,292" fill="none" stroke="#B6BBC4" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ceremony-dark-arrow)"/>
+<path d="M576,160 L576,196 Q576,204 568,204 L144,204 Q136,204 136,212 L136,248" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<rect x="300.0" y="196" width="120" height="16" rx="2" fill="#0C0E12"/><text x="360" y="208" fill="#8B919B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">PREPARE PHASE 2</text>
+<path d="M576,336 L576,372 Q576,380 568,380 L144,380 Q136,380 136,388 L136,424" fill="none" stroke="#B6BBC4" stroke-width="1.2" marker-end="url(#ceremony-dark-arrow)"/>
+<rect x="318.0" y="372" width="84" height="16" rx="2" fill="#0C0E12"/><text x="360" y="384" fill="#8B919B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">FINAL ZKEY</text>
+<path d="M232,468 L480,468" fill="none" stroke="#E48B6C" stroke-width="1.6" marker-end="url(#ceremony-dark-arrow-accent)"/>
+<rect x="328.0" y="460" width="84" height="16" rx="2" fill="#0C0E12"/><text x="370" y="472" fill="#8B919B" font-size="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">CTG DEPLOY</text>
+<rect x="40" y="72" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="40" y="72" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="48" y="80" width="40" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.0" y="90" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">INIT</text>
+<text x="136.0" y="113.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">New tau</text>
+<text x="136.0" y="132.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">BLS12-381, 2^15</text>
+<text x="136.0" y="148.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">powersoftau new</text>
+<rect x="260" y="72" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="260" y="72" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="268" y="80" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="288.5" y="90" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL</text>
+<text x="356.0" y="113.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Contributions</text>
+<text x="356.0" y="132.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">two, OS CSPRNG each</text>
+<text x="356.0" y="148.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">plus snarkjs randomness</text>
+<rect x="480" y="72" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="480" y="72" width="192" height="88" rx="6" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.4"/>
+<rect x="488" y="80" width="47" height="14" rx="2" fill="none" stroke="#E48B6C" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="511.5" y="90" fill="#E48B6C" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+<text x="576.0" y="113.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Beacon</text>
+<text x="576.0" y="132.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">hash of ledger N1</text>
+<text x="576.0" y="148.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">announced before N1</text>
+<rect x="40" y="248" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="40" y="248" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="48" y="256" width="53" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="74.5" y="266" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CIRCUIT</text>
+<text x="136.0" y="289.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Groth16 setup</text>
+<text x="136.0" y="308.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">r1cs + final tau</text>
+<text x="136.0" y="324.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">circuit_0000.zkey</text>
+<rect x="260" y="248" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="260" y="248" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="268" y="256" width="41" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="288.5" y="266" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL</text>
+<text x="356.0" y="289.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Contributions</text>
+<text x="356.0" y="308.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">two, OS CSPRNG each</text>
+<text x="356.0" y="324.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">plus snarkjs randomness</text>
+<rect x="480" y="248" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="480" y="248" width="192" height="88" rx="6" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.4"/>
+<rect x="488" y="256" width="47" height="14" rx="2" fill="none" stroke="#E48B6C" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="511.5" y="266" fill="#E48B6C" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+<text x="576.0" y="289.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Beacon</text>
+<text x="576.0" y="308.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">hash of ledger N2</text>
+<text x="576.0" y="324.0" fill="#E48B6C" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">announced before N2</text>
+<rect x="736" y="220" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="736" y="220" width="192" height="88" rx="6" fill="#0C0E12" stroke="#B6BBC4" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="744" y="228" width="53" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="770.5" y="238" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">NETWORK</text>
+<text x="832.0" y="261.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Stellar testnet</text>
+<text x="832.0" y="280.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">memo names ledger N</text>
+<text x="832.0" y="296.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">then N closes</text>
+<rect x="40" y="424" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="40" y="424" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="48" y="432" width="40" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="68.0" y="442" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+<text x="136.0" y="465.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Caatinga import</text>
+<text x="136.0" y="484.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">zk import-ceremony</text>
+<text x="136.0" y="500.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">zk verify-ceremony</text>
+<rect x="480" y="424" width="192" height="88" rx="6" fill="#0C0E12"/>
+<rect x="480" y="424" width="192" height="88" rx="6" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<rect x="488" y="432" width="58" height="14" rx="2" fill="none" stroke="#B6BBC4" stroke-opacity="0.5" stroke-width="0.8"/>
+<text x="517.0" y="442" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CONTRACT</text>
+<text x="576.0" y="465.0" fill="#F6F7F8" font-size="16" font-weight="600" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">verifier</text>
+<text x="576.0" y="484.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">key fixed at deploy</text>
+<text x="576.0" y="500.0" fill="#B6BBC4" font-size="12" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" text-anchor="middle">vk_hash() on chain</text>
+<text x="24" y="576" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">A beacon is the hash of a ledger named in an earlier transaction memo, so it was fixed before it existed.</text>
+<text x="24" y="600" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">Beacons stop the last contributor from choosing the key. One honest contributor is still required.</text>
+<text x="24" y="624" fill="#B6BBC4" font-size="15" font-style="italic" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="start">All contributions so far come from one team member; anyone can add one (docs/ceremony.md).</text>
+<line x1="32" y1="660" x2="928" y2="660" stroke="rgba(246,247,248,0.12)" stroke-width="0.8"/>
+<text x="32" y="688" fill="#B6BBC4" font-size="9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="96" y="678" width="20" height="14" rx="3" fill="#0C0E12" stroke="#F6F7F8" stroke-width="1"/>
+<text x="124" y="690" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Step</text>
+<rect x="181" y="678" width="20" height="14" rx="3" fill="rgba(228,139,108,0.12)" stroke="#E48B6C" stroke-width="1.2"/>
+<text x="209" y="690" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Public beacon</text>
+<rect x="326" y="678" width="20" height="14" rx="3" fill="#0C0E12" stroke="#B6BBC4" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="354" y="690" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Outside input</text>
+<line x1="471" y1="685" x2="491" y2="685" stroke="#B6BBC4" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="499" y="690" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Ledger hash</text>
+<line x1="603" y1="685" x2="623" y2="685" stroke="#E48B6C" stroke-width="1.6"/>
+<text x="631" y="690" fill="#F6F7F8" font-size="13" font-family="'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">Key to chain</text>
+</svg>

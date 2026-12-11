@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Sigilo is a private-voting system on Stellar testnet: a Circom circuit proves in zero knowledge that a voter holds an eligibility credential (Poseidon Merkle membership, age, nationality, expiry) and derives a per-election nullifier, and a Soroban election contract verifies the Groth16 proof (BLS12-381, CAP-0059) through an immutable verifier and tallies one vote per nullifier.
-It runs on synthetic credentials and a single-party development setup; it is not audited and is testnet only.
+It runs on synthetic credentials; the deployed key comes from a two-phase ceremony with Stellar beacons and one contributor so far (`docs/ceremony.md`); it is not audited and is testnet only.
 
 Evidence index for reviewers: [`docs/REVIEWING.md`](docs/REVIEWING.md) (every claim, where it is true, the command that checks it, its status).
 
@@ -36,7 +36,7 @@ Use a throwaway target dir for Rust, for example `export CARGO_TARGET_DIR=/tmp/s
 | Fixture manifest | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` |
 | Diagrams | `python3 docs/diagrams/build.py --check` | `diagrams are up to date` |
 
-To run the skipped suites, build the circuit. It needs circom 2.1.9 or newer 2.x: Caatinga downloads it on Linux and Intel macOS; on Apple silicon install circom and run `./scripts/enable-macos-arm64.sh` (see `docs/friction-log.md` item 1).
+To run the skipped suites, build the circuit. It needs circom 2.1.9 or newer 2.x: Caatinga downloads it on Linux and Intel macOS; on Apple silicon it uses the circom on PATH (`cargo install --locked --git https://github.com/iden3/circom`), or the binary named by `CAATINGA_CIRCOM`. That fallback is Caatinga PR #375, sent from this project (`docs/friction-log.md` item 1).
 
 
 ```sh
@@ -51,7 +51,7 @@ Known issue: with `public/zk` present, `bun test tests/web` on bun 1.4.5 fails t
 
 ## Deployed key and proof
 
-`tests/deployed/vk.json` is the verification key of the testnet demo verifier; its Soroban-layout SHA-256 is `65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250` (`bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`).
+`tests/deployed/vk.json` is the verification key of the testnet demo verifier; its Soroban-layout SHA-256 is `53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9` (`bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`).
 `tests/deployed/proof.json` and `public.json` are a public proof for that key (default demo input, not a cast vote). `tests/deployed/manifest.json` pins the SHA-256 of the circuit sources and every committed fixture. `ctg zk build` makes a new key every run, so a rebuild never matches this hash.
 
 ## Conventions
@@ -63,7 +63,8 @@ Known issue: with `public/zk` present, `bun test tests/web` on bun 1.4.5 fails t
 ## Never
 
 - Never read, print or commit `.env*` files, keys or seed phrases. Testnet identities live in the local Stellar CLI config.
-- Never use mainnet. No mainnet transaction was ever run, and the setup is single-party.
+- Never use mainnet. No mainnet transaction was ever run, and the ceremony has a single contributor.
+- Never describe the ceremony as multi-party or as having independent participants: every contribution so far was made by one team member.
 - Never edit a circuit source without rebuilding, running `tests/attack-matrix/fixtures/gen.sh` (regenerates fixtures and the manifest) and `bun scripts/circuit-manifest.ts --check`.
 - Never commit `.artifacts/`, `public/zk/`, `target/`, `caatinga.artifacts.json` or `node_modules`.
 - Never describe the system as audited, as reading real documents, or as anonymous beyond the anonymity set of the tree.

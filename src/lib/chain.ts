@@ -169,7 +169,9 @@ export async function submitCast(
   const signed = TransactionBuilder.fromXDR(signedXdr, d.networkPassphrase);
   const sent = await srv.sendTransaction(signed);
   if (sent.status === "ERROR") throw new Error(`submission rejected: ${sent.errorResult?.toXDR("base64") ?? "unknown"}`);
-  const done = await srv.pollTransaction(sent.hash, { attempts: 20 });
+  const done = await srv.pollTransaction(sent.hash, { attempts: 60 });
+  // NOT_FOUND after polling means "sent, not confirmed yet", not "lost": the vote may still land, so it must not be resent.
+  if (done.status === "NOT_FOUND") throw new Error(`transaction ${sent.hash} was sent but is not confirmed yet; check it on the explorer before voting again`);
   if (done.status !== "SUCCESS") throw new Error(`transaction ${done.status}: ${sent.hash}`);
   return { hash: sent.hash, ledger: done.ledger };
 }

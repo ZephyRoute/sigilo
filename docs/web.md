@@ -19,8 +19,10 @@ Without `public/deployments.json` the app also reads `VITE_ELECTION_ID`, `VITE_V
 
 ## The proving key must match the deployed verifier
 
-Every `ctg zk build` runs a fresh single-party setup, so every checkout has a different key. The browser zkey must come from
-the same build whose verification key was passed to the verifier constructor, or the contract returns `InvalidProof`. Check that
+Every `ctg zk build` runs a fresh single-party setup, so every checkout has a different key. To prove against the deployed
+verifier, fetch the ceremony key with `bun scripts/fetch-ceremony.ts` (it writes `public/zk/` and checks every file against
+`ceremony/transcript.json`). In general the browser zkey must come from the same build or ceremony whose verification key was
+passed to the verifier constructor, or the contract returns `InvalidProof`. Check that
 `stellar contract invoke --id <verifier> -- vk_hash` equals the SHA-256 of the Soroban-layout key built from
 `public/zk/verification_key.json` (`scripts/vk.ts`, see `docs/deploy.md`). Set `ZK_ARTIFACTS_DIR` to copy from another checkout.
 

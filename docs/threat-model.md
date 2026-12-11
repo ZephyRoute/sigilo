@@ -5,7 +5,7 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/trust-model-dark.svg">
-  <img alt="Trust model: the registrar, the single-party setup and the deployer are trusted and not proven; the proof, the election and the verifier enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote stay linkable." src="diagrams/trust-model.svg">
+  <img alt="Trust model: the registrar, the ceremony contributors and the deployer are trusted and not proven; the proof, the election and the verifier enforce eligibility, one vote per nullifier and a pinned key; the funding account, timing and network address of a vote stay linkable." src="diagrams/trust-model.svg">
 </picture>
 
 ## Components and what each one guarantees
@@ -24,8 +24,11 @@ elsewhere. Status: draft, reviewed by tests only; no external audit.
   (include them in a root) or exclude eligible ones (post a root without them). It is not trusted for anonymity
   in the design (it never sees the voter secret), which is a property of the circuit and issuance protocol, not
   of these contracts.
-- **Setup of the proving system.** The Groth16 key is from a single-party development setup. Whoever holds its
-  toxic waste can forge proofs that this verifier accepts. Production use needs a multi-party ceremony.
+- **Setup of the proving system.** The deployed Groth16 key comes from a two-phase ceremony
+  ([`ceremony.md`](ceremony.md)): two contributions per phase, each phase closed by the hash of a Stellar testnet ledger
+  announced on chain before it closed. Whoever holds the toxic waste of every contribution can forge proofs this verifier
+  accepts. All contributions so far come from one team member, so the key still trusts that person; the beacons only
+  stop a contributor from choosing the final key. More independent contributors are the remaining step.
 - **Deployer at deployment time.** The key and the election parameters are fixed by whoever deploys. The verifier
   exposes `vk_hash()` (SHA-256 of the key in the documented byte layout) so anyone can compare it with the
   repository artifact. The election exposes `params()` including the verifier address.

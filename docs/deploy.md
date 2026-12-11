@@ -37,10 +37,10 @@ byte layout, the same bytes the verifier's `vk_hash()` hashes. `bun run demo:tes
 prints it next to the locally computed value and stops with an error if they differ. A unit test pins the function to the
 verifier's own test vector (`vk_hash_matches_the_known_vector_computed_off_chain` and `tests/web/vk.test.ts`).
 
-Expected hash for the deployed development key (committed as `tests/deployed/vk.json`, a copy of `.artifacts/zk/eligible_vote/verification_key.json` from the run that was deployed):
+Expected hash for the deployed ceremony key (`docs/ceremony.md`; committed as `tests/deployed/vk.json`, a copy of `.artifacts/zk/eligible_vote/verification_key.json` from the run that was deployed):
 
 ```text
-65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250
+53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9
 ```
 
 This value belongs to one trusted setup. `ctg zk build` reruns the development ceremony with fresh randomness, so a
@@ -56,7 +56,7 @@ that interval, then voting starts. Roots cannot be removed or revoked; to correc
 ## Steps
 
 ```sh
-bun install && ./scripts/enable-macos-arm64.sh      # Apple silicon only
+bun install                                         # on Apple silicon, circom must be on PATH
 npx ctg zk build eligible_vote                      # dev ceremony; produces the VK that gets pinned
 npx ctg build                                       # RUSTUP_TOOLCHAIN=1.99.1 keeps the WASM hash reproducible
 echo '{"version":2,"project":"sigilo","networks":{}}' > caatinga.artifacts.json   # ctg deploy needs the file

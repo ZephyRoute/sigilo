@@ -19,3 +19,7 @@ test_snapshots/
 public/zk/
 public/deployments.json
 .env.local
+
+# Ceremony intermediates and outputs (published as release assets, see docs/ceremony.md)
+ceremony/work/
+ceremony/out/

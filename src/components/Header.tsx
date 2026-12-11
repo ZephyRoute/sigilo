@@ -34,7 +34,12 @@ export function Header(props: { network?: string; view?: "voter" | "audit" | "la
       <a className="skip" href="#main">Skip to content</a>
       <header className="top">
         <div className="top__brand">
-          <span className="logo" aria-hidden="true" />
+          <svg className="logo" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" className="logo__tile" />
+            <rect x="19" y="15" width="26" height="5" rx="2.5" className="logo__glyph" />
+            <circle cx="32" cy="39" r="11.5" fill="none" strokeWidth="4" className="logo__ring" />
+            <path d="M32 27.5 A11.5 11.5 0 0 0 32 50.5 Z" className="logo__glyph" />
+          </svg>
           <div>
             <p className="top__name">Sigilo</p>
             <p className="top__tag">One credential, one vote, no identity</p>

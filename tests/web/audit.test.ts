@@ -8,7 +8,7 @@ import { collectEvents, cursorLedger } from "../../src/lib/eventPaging.ts";
 
 const n = (i: number) => i.toString(16).padStart(64, "0");
 const vote = (i: number, choice: number): VoteEvent => ({ nullifier: n(i), choice, ledger: 100 + i, txHash: `tx${i}` });
-const REF = "65b73b7f766ff9d8521434f259d2f12fbc54d2c41ca6e1592691febec6130250";
+const REF = "53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9";
 const ROOT = n(900);
 
 function snap(over: Partial<AuditSnapshot> = {}): AuditSnapshot {
@@ -180,5 +180,24 @@ describe("event paging", () => {
   test("stops when the cursor does not move and the page is empty", async () => {
     const fetchPage = async () => ({ events: [] as string[], cursor: toid(10), latestLedger: 99 });
     expect(await collectEvents(fetchPage, 1)).toEqual([]);
+  });
+
+  test("keeps the events of the last page it fetched", async () => {
+    const fetchPage = async (req: { startLedger: number } | { cursor: string }) =>
+      "startLedger" in req ? { events: ["a"], cursor: toid(10), latestLedger: 20 } : { events: ["b"], cursor: toid(20), latestLedger: 20 };
+    expect(await collectEvents(fetchPage, 1)).toEqual(["a", "b"]);
+  });
+
+  test("hitting the page cap is an error, never a silently shorter history", async () => {
+    let at = 0;
+    const fetchPage = async () => ({ events: ["vote"], cursor: toid((at += 10)), latestLedger: 1_000 });
+    await expect(collectEvents(fetchPage, 1, 3)).rejects.toThrow(/longer than 3 pages/);
+  });
+});
+
+describe("RPC failures are unknown, not fail", () => {
+  test("a failed root_at read makes the root check unknown", () => {
+    const roots = runChecks(snap({ roots: [null], rootReadFailures: 1 })).find((c) => c.id === "roots")!;
+    expect(roots.status).toBe("unknown");
   });
 });
