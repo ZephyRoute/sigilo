@@ -3,48 +3,55 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sigilo | Anonymous eligibility voting on Soroban</title>
+    <title>Sigilo · Private eligibility voting on Stellar</title>
     <meta
       name="description"
-      content="Prove in your browser that you are an eligible voter without revealing who you are, then cast one verifiable vote on a Soroban election. Groth16 over BLS12-381, synthetic data, Stellar testnet."
+      content="Prove in your browser that you may vote, vote once, and stay one of many. Groth16 over BLS12-381, verified by a Soroban contract on Stellar testnet."
     />
+    <link rel="canonical" href="https://sigilo.acachete.xyz/" />
     <meta name="robots" content="index,follow" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3eee4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0c" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Sigilo: anonymous eligibility voting on Soroban" />
+    <meta property="og:url" content="https://sigilo.acachete.xyz/" />
+    <meta property="og:site_name" content="Sigilo" />
+    <meta property="og:title" content="Sigilo · One credential, one vote, no identity" />
     <meta
       property="og:description"
-      content="Generate a Groth16 proof in the browser, cast one vote per credential, and watch the contract reject replays, forgeries and ineligible holders."
+      content="Zero-knowledge eligibility proofs in the browser and one vote per credential on Soroban. Try to break it in the live attack lab."
     />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Sigilo: anonymous eligibility voting on Soroban" />
-    <meta name="twitter:description" content="In-browser Groth16 proving and on-chain verification with Soroban BLS12-381 host functions. Synthetic data, testnet." />
+    <meta property="og:image" content="https://sigilo.acachete.xyz/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://sigilo.acachete.xyz/og.png" />
+    <meta name="twitter:title" content="Sigilo · One credential, one vote, no identity" />
+    <meta name="twitter:description" content="In-browser Groth16 proving, on-chain verification with Soroban BLS12-381 host functions. Synthetic data, Stellar testnet." />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='translate%280,0%29 scale%281.0%29'%3E%3Crect width='64' height='64' rx='15' fill='%238A2D1F'/%3E%3Crect x='19' y='15' width='26' height='5' rx='2.5' fill='%23FBF8F1'/%3E%3Ccircle cx='32' cy='39' r='11.5' fill='none' stroke='%23FBF8F1' stroke-width='4'/%3E%3Cpath d='M32 27.5 A11.5 11.5 0 0 0 32 50.5 Z' fill='%23FBF8F1'/%3E%3C/g%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23E48B6C'/%3E%3Crect x='19' y='15' width='26' height='5' rx='2.5' fill='%230B0B0C'/%3E%3Ccircle cx='32' cy='39' r='11.5' fill='none' stroke='%230B0B0C' stroke-width='4'/%3E%3Cpath d='M32 27.5 A11.5 11.5 0 0 0 32 50.5 Z' fill='%230B0B0C'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
     />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Sigilo",
+        "url": "https://sigilo.acachete.xyz/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Any modern browser",
         "description": "Zero-knowledge eligibility proofs and one-vote-per-credential elections on Soroban. Demonstration with synthetic data on Stellar testnet."
       }
     </script>
-    <script>
-      try {
-        var t = localStorage.getItem("theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>This demo generates zero-knowledge proofs in the browser and needs JavaScript enabled.</noscript>
+    <noscript>Sigilo generates zero-knowledge proofs in the browser and needs JavaScript enabled.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -25,7 +25,9 @@ export function Attacks(props: { dep: Deployment; params?: ElectionParams }) {
   return (
     <Section
       id="attacks"
-      title="Attack panel"
+      step={4}
+      title="Try to cheat."
+      sub="The contract says no."
       lede="Try to cheat. Each button builds a malicious input and runs it against the live election by simulation: nothing is submitted and no fee is paid. The error shown is what the contract or the circuit actually returned."
     >
       <ul className="attacks">

@@ -4,7 +4,7 @@ const THREAT_MODEL = "https://github.com/ZephyRoute/sigilo/blob/main/docs/threat
 
 export function Limits() {
   return (
-    <Section id="limits" title="What this proves, and what it does not" lede="Read this before trusting any result on this page.">
+    <Section id="limits" step={5} title="What this proves." sub="And what it does not." lede="Read this before trusting any result on this page.">
       <div className="split">
         <div>
           <h3>Proven</h3>
