@@ -46,7 +46,7 @@ Optional full path (circuit build, browser-library tests): see [AGENTS.md](../AG
 | 17 | Fixtures match the circuit sources | `tests/deployed/manifest.json` | `bun scripts/circuit-manifest.ts --check` | `circuit manifest OK` | CI and Local |
 | 18 | Committed deployed key hashes to `53431539...ada9` and the committed proof verifies under it | `tests/deployed/{vk,proof,public}.json`; `scripts/vk.ts` | `bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'`; `snarkjs groth16 verify tests/deployed/vk.json tests/deployed/public.json tests/deployed/proof.json` | hash printed equals `53431539c70b990d94f2fe22a43b46d8d87241401b3fdfbff0f159f5aaabada9`; `snarkJS: OK!` | Local (both); `tests/web/deployed.test.ts` pins it and runs in CI |
 | 19 | The live testnet election and verifier are the ones in the README, with that key hash on chain | README "Deployed on Stellar testnet" | `bun scripts/audit-election.ts CANYULZ6NEBDHMS47MS6CSW2VBUB67JKAVRHKIO26FM5GKOYUVJECDJG` (read-only, no key) | `vk_hash()` `53431539...ada9 [MATCH]`; verifier WASM `0506bd43...af21 [MATCH]` and election WASM `89ff0439...5ce8 [MATCH]` against a local Rust 1.99.1 build; `signal_count()` 7; `root_count()` 2 (cohort and showcase roots) | Local on 2026-12-11, after the redeploy with the ceremony key |
-| 20 | Testnet transcript 1 is real (`docs/testnet-transcript.md`) | transaction hashes in that file | `curl -s https://horizon-testnet.stellar.org/transactions/<hash>` | see section 4 | Local (all 3 transaction hashes in that file are successful on Horizon) |
+| 20 | Testnet transcript 1 is real (`docs/testnet-transcript.md`), and each proof attack in it FAILED on the ledger with the expected contract error | transaction hashes in that file | `curl -s https://horizon-testnet.stellar.org/transactions/<hash>`; RPC `getTransaction` for the FAILED ones | see section 4 | Local (2026-12-12 run: valid votes successful, 5 attacks FAILED with `#15`, `#9`, `#15`, `#7`, `#14`) |
 | 21 | Testnet transcript 2, anonymous vote (`docs/testnet-transcript-anonymous.md`): source account is a throwaway, not the registrar | same | Horizon for cast tx `bacb7559...` and `set_root` tx `41dc06ec...` | cast source `GAOC4JF7...` (ephemeral), `set_root` source `GBYT4WHR...` (registrar), different | Local |
 | 22 | Anonymous submission code: fresh key, friendbot funding with backoff, no resend on contract rejection | `src/lib/anon.ts`; `docs/web.md` "Anonymous submission" | `bun test tests/web/anon.test.ts` (mocked network) | pass | Local (bun 1.3.14); the live path is the e2e transcript above. The browser UI was driven on 2026-11-30: an anonymous vote from the page was recorded and a second submit was refused with `NullifierUsed` (section 8). Freighter is Not verified |
 | 23 | What stays linkable: funding transaction, timing, network metadata, public vote and nullifier | `docs/web.md` "What this hides and what it does not"; `docs/threat-model.md` "Submission metadata" | Horizon: the transaction source of `bacb7559...` is the funded one-time account and its funding is a public earlier transaction | consistent | Local for the source account; the rest is a design statement, not testable by command |
@@ -78,7 +78,17 @@ Horizon queried on 2026-11-27 (`https://horizon-testnet.stellar.org/transactions
 | 2, anonymous `cast_vote` | `bacb7559...b99d66bdfd` | 5956550 | `GAOC4JF7...` (one-time account) | 2498987 | yes: ledger and fee |
 | 2, `set_root` | `41dc06ec...31fb5395b` | 5956520 | `GBYT4WHR...` (registrar) | 1091286 | source is the registrar, as stated |
 
-The rejected calls in the transcripts (`InvalidProof`, `ElectionIdMismatch`, `Error(Auth, InvalidAction)`, `RootsFrozen`, `NullifierUsed`) are simulations, so they have no transaction hash and cannot be checked on Horizon; the transcripts say so. They are covered by the attack matrix and, for the lab, by the recorded run.
+The rejected calls in `docs/testnet-transcript-anonymous.md` and in the lab are simulations, so they have no transaction hash. Since 2026-12-12, `bun run demo:testnet` also sends every proof attack to the ledger. Run of 2026-12-12, election `CDQUP3WRZLA474DDGJDOGBPCK65M3Z6MYQF4WH7O6O2KV6HVJEZVB6PN`, verifier `CDQEAZXL4GJA2HFKNQK5QHBU4OUGBSHFMYQEUQ7USXMHZ4C7UWBCWVH6`, checked with `getTransaction` on the public RPC (status and the contract error in the diagnostic events):
+
+| Attack | Transaction | Status | Contract error |
+|---|---|---|---|
+| tampered vote signal | `8867095ed969581f3592cf28b61df3ffd47d34dc96fafe17b6ccb82f2e467bf1` | FAILED | `#15 InvalidProof` |
+| other-election proof as is | `6e5031055b865233c643da6a1e59d66c522c52d789e4258fc273b40c18d1c66b` | FAILED | `#9 ElectionIdMismatch` |
+| other-election proof relabeled | `97827ede8c262ebbdcd64e9d071128bb5692af246ad57973ac6ded38b1f35520` | FAILED | `#15 InvalidProof` |
+| nullifier + r (issue #339) | `88bcb9127d383e4e901f8f3224c1fcc1b44537dad4a2b6197a44dc8a8c5405b0` | FAILED | `#7 NonCanonicalSignal` |
+| replay after the vote counted | `d59085976033a207a196cc9b9970ebaa1f04cf50f512b2902d5330b7c07501c2` | FAILED | `#14 NullifierUsed` |
+
+Non-registrar `set_root` and `set_root` after opening stay simulations: the first cannot be signed by the registrar, which is the point, and the second is covered by tests.
 
 ## 5. Not implemented, and not verified
 

@@ -5,6 +5,7 @@
 //   voter proves with `ctg zk prove`, cast_vote is accepted and the tally increments
 //   negative cases: tampered signal, proof for another election, replayed nullifier, non-registrar set_root,
 //   set_root by the registrar after the window opened (RootsFrozen)
+//   the proof attacks are also sent to the ledger, so each one leaves a FAILED transaction with its contract error
 //   the verifier's on-chain vk_hash() is asserted equal to the hash computed from verification_key.json
 //
 // Identities are Stellar CLI aliases (keys stay in the CLI's local config and are never printed).
@@ -15,7 +16,7 @@
 // Friendbot is retried with backoff and fails with a clear message. Env: STELLAR_RPC_URL.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { xdr } from "@stellar/stellar-sdk";
+import { Networks, SorobanDataBuilder, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { MerkleTree } from "../registrar/merkle.ts";
 import { circuitInput, daysSince1900, leafOf, syntheticRegistry, type Credential } from "../registrar/credential.ts";
 import { SYNTHETIC_SEED, unsafeDeterministicRng } from "../registrar/keygen.ts";
@@ -93,6 +94,7 @@ function invoke(id: string, source: string, fn: string, args: string[], send = t
   return { ok: r.code === 0, out: r.out.trim(), err: clean(r.err), tx, error };
 }
 const link = (tx?: string) => (tx ? `${EXPLORER}/tx/${tx}` : "(no transaction: rejected at simulation)");
+const rpc = async (method: string, p: unknown) => (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: p }) })).json()) as any;
 
 // ---- deploy -----------------------------------------------------------------------
 const registrarAddr = ensureIdentity(REGISTRAR);
@@ -213,11 +215,68 @@ r = vote(REGISTRAR, other.proof, relabeled);
 say(`  same proof with the election id relabeled to ${electionId}: ${r.error}`);
 expect(!r.ok && /Contract, #15/.test(r.error ?? ""), "relabeled other-election proof rejected with InvalidProof (#15)");
 
+// ---- the same proof attacks, sent to the ledger ----
+// Simulation refuses an invalid call before it is sent, so it leaves nothing on chain. To leave a FAILED transaction
+// as evidence, each attack reuses the footprint and resources of a valid cast_vote simulation (same election, same
+// storage read before the proof check), is signed by the registrar and submitted. The contract refuses it on chain.
+const buildVote = (p: string, sigs: string[]) =>
+  must(run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", REGISTRAR, "--network", NET, "--build-only", "--", "cast_vote", "--proof", p, "--public_signals", sigsArg(sigs)]), "build cast_vote").out.trim();
+const validSim = await rpc("simulateTransaction", { transaction: buildVote(good.proof, good.sigs) });
+if (!validSim.result?.transactionData) throw new Error(`valid cast_vote did not simulate: ${JSON.stringify(validSim.result?.error ?? validSim.error).slice(0, 300)}`);
+// A proof with another nullifier reads another storage key, so that key replaces the valid nullifier's key in the
+// footprint; otherwise the transaction would fail on the footprint, not on the contract check under test.
+const ledgerData = (nullifierHex: string) => {
+  const raw = Buffer.from(validSim.result.transactionData, "base64");
+  const from = Buffer.from(good.sigs[1], "hex"), to = Buffer.from(nullifierHex, "hex");
+  for (let i = raw.indexOf(from); i >= 0; i = raw.indexOf(from, i + 32)) to.copy(raw, i);
+  const d = new SorobanDataBuilder(raw.toString("base64"));
+  const r = xdr.SorobanTransactionData.fromXDR(validSim.result.transactionData, "base64").resources();
+  return d.setResources(Math.min(Math.ceil(r.instructions() * 1.1), 400_000_000), r.diskReadBytes(), r.writeBytes())
+    .setResourceFee(BigInt(Math.ceil(Number(validSim.result.minResourceFee) * 1.5))).build();
+};
+const R_BLS = 0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n; // BLS12-381 scalar field order
+const onLedger: { label: string; tx: string; code?: number }[] = [];
+async function sendToLedger(label: string, p: string, sigs: string[], code: number) {
+  const tx = TransactionBuilder.fromXDR(buildVote(p, sigs), Networks.TESTNET) as Transaction;
+  const unsigned = TransactionBuilder.cloneFrom(tx, { fee: "1000", sorobanData: ledgerData(sigs[1].length === 64 && BigInt("0x" + sigs[1]) < R_BLS ? sigs[1] : good.sigs[1]) }).setTimeout(120).build().toXDR();
+  const signed = must(run("stellar", ["tx", "sign", "--sign-with-key", REGISTRAR, "--network", NET, unsigned]), "sign").out.trim();
+  const sent = await rpc("sendTransaction", { transaction: signed });
+  const hash: string | undefined = sent.result?.hash;
+  if (!hash || sent.result.status === "ERROR") { expect(false, `${label}: not accepted for inclusion (${sent.result?.status ?? JSON.stringify(sent.error)})`); return; }
+  let got: any;
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    got = (await rpc("getTransaction", { hash })).result;
+    if (got && got.status !== "NOT_FOUND") break;
+  }
+  let seen: number | undefined;
+  for (const e of got?.diagnosticEventsXdr ?? []) {
+    for (const t of xdr.DiagnosticEvent.fromXDR(e, "base64").event().body().v0().topics()) {
+      if (t.switch().name === "scvError" && t.error().switch().name === "sceContract") seen ??= Number(t.error().contractCode());
+    }
+  }
+  onLedger.push({ label, tx: hash, code: seen });
+  say(`  on ledger: ${got?.status} ${EXPLORER}/tx/${hash}${seen !== undefined ? ` Error(Contract, #${seen}) (${errNames.get(seen)})` : ""}`);
+  expect(got?.status === "FAILED" && seen === code, `${label} FAILED on the ledger with #${seen ?? "?"} (expected #${code})`);
+}
+
+say("\n[3b] the same proof attacks, sent to the ledger");
+await sendToLedger("tampered signal", good.proof, tampered, 15);
+await sendToLedger("relabeled other-election proof", other.proof, relabeled, 15);
+await sendToLedger("other-election proof as is", other.proof, other.sigs, 9);
+// The nullifier plus the field order r is the same value mod r. Caatinga's template verifier accepted it (issue #339),
+// which would give one credential a second nullifier. The election refuses any signal that is not below r.
+const aliased = [...good.sigs];
+aliased[1] = (BigInt("0x" + good.sigs[1]) + R_BLS).toString(16).padStart(64, "0");
+r = vote(REGISTRAR, good.proof, aliased, false);
+say(`  nullifier + r (same value mod r, issue #339), simulated: ${r.error}`);
+expect(!r.ok && /Contract, #7/.test(r.error ?? ""), "aliased nullifier rejected with NonCanonicalSignal (#7)");
+await sendToLedger("aliased nullifier (nullifier + r)", good.proof, aliased, 7);
+
 // non-registrar set_root: the transaction is built for the attacker as source and simulated by the RPC
 // in ENFORCING auth mode (no recorded authorization), which is what the network does on submission.
 const built = run("stellar", ["contract", "invoke", "--id", ELECTION, "--source", ATTACKER, "--network", NET, "--build-only", "--", "set_root", "--root", fr("999")]);
 const txXdr = must(built, "build set_root as attacker").out.trim();
-const rpc = async (method: string, p: unknown) => (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: p }) })).json()) as any;
 const forged = await rpc("simulateTransaction", { transaction: txXdr, authMode: "enforce" });
 const forgedErr: string = forged.result?.error ?? JSON.stringify(forged.error ?? forged.result);
 const forgedCode = /Error\((Auth|Contract), [^)]*\)/.exec(forgedErr)?.[0];
@@ -264,6 +323,11 @@ r = vote(REGISTRAR, good.proof, good.sigs);
 say(`  second vote, same nullifier: ${r.error}`);
 expect(!r.ok && /Contract, #14/.test(r.error ?? ""), "replayed nullifier rejected with NullifierUsed (#14)");
 expect(tally(0) === before[0] && tally(1) === before[1], `tally unchanged: choice 0 = ${tally(0)}, choice 1 = ${tally(1)}`);
+await sendToLedger("replayed nullifier", good.proof, good.sigs, 14);
+expect(tally(0) === before[0] && tally(1) === before[1], `tally still unchanged after the replay on the ledger`);
+
+say("\nFAILED transactions left on the ledger");
+for (const f of onLedger) say(`  ${f.label}: ${EXPLORER}/tx/${f.tx}${f.code !== undefined ? ` (#${f.code} ${errNames.get(f.code)})` : ""}`);
 
 say(`\nsummary: ${failures.length === 0 ? "all checks passed" : `${failures.length} check(s) failed`}`);
 say(`verifier ${EXPLORER}/contract/${VERIFIER}`);
