@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://sigilo.acachete.xyz">Live app</a> ·
+  <a href="https://www.youtube.com/watch?v=4cmE2VBJWVc">Demo video</a> ·
   <a href="docs/REVIEWING.md">Reviewer guide</a> ·
   <a href="docs/threat-model.md">Threat model</a> ·
   <a href="docs/ceremony.md">Setup ceremony</a> ·
