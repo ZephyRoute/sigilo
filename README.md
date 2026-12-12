@@ -198,6 +198,10 @@ Testnet resets wipe contract IDs; the transcripts stay valid as evidence, and bo
 | Re-check the ceremony offline | `npx ctg zk verify-ceremony eligible_vote` |
 | Prove from `input.json` | `npx ctg zk prove eligible_vote` |
 | Build and deploy both contracts, election after verifier (`dependsOn`) | `npx ctg deploy --network testnet` |
+| Doctor, status, binding freshness, then the smoke reads from the config | `npx ctg ci run --network testnet` |
+| Local WASM against the deployed artifact | `npx ctg inspect verifier --network testnet` |
+
+Output of both on the demo deployment: [`docs/caatinga-checks.md`](docs/caatinga-checks.md).
 
 [`caatinga.config.ts`](caatinga.config.ts) passes the verification key to the verifier constructor as JSON and the
 verifier's contract ID and key hash to the election. Everything we ran into is in the
