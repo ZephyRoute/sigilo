@@ -56,6 +56,17 @@ export default defineConfig({
       },
     },
   },
+  // `ctg smoke` (read-only, nothing signed) checks a deployment against these: the verifier takes seven signals and
+  // pins the ceremony key, and the election has the rules this config deploys. `ctg ci` runs it after `ctg doctor`.
+  smoke: {
+    reads: [
+      { contract: "verifier", method: "signal_count", expect: "7" },
+      { contract: "verifier", method: "vk_hash", expect: { matcher: "contains", value: expectedVkHash } },
+      { contract: "election", method: "params", expect: { matcher: "contains", value: '"required_nationality":76' } },
+      { contract: "election", method: "params", expect: { matcher: "contains", value: '"choices":2' } },
+      { contract: "election", method: "root_count", expect: { matcher: "reachable" } },
+    ],
+  },
   networks: {
     testnet: {
       rpcUrl: "https://soroban-testnet.stellar.org",
