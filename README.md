@@ -163,6 +163,20 @@ Verifier key hash on chain (`vk_hash()`): `53431539c70b990d94f2fe22a43b46d8d8724
 bun -e 'import {vkHash} from "./scripts/vk.ts"; console.log(vkHash("tests/deployed/vk.json"))'
 ```
 
+### Valid proof accepted, invalid proofs rejected on the ledger
+
+From the `bun run demo:testnet` run of 2026-12-12 (election [`CDQUP3WR…`](https://stellar.expert/explorer/testnet/contract/CDQUP3WRZLA474DDGJDOGBPCK65M3Z6MYQF4WH7O6O2KV6HVJEZVB6PN)). Every
+attack was signed and sent, not only simulated, so each one is a FAILED transaction with the contract's error:
+
+| Call | Transaction | Result |
+|---|---|---|
+| Valid proof, credential 0, choice 1 | [`702400b7…`](https://stellar.expert/explorer/testnet/tx/702400b7f7514410bb62be6f68e5c66a1a8bfc3013fd83ff87ad1f510fe72794) | success, `tally(1)` 0 to 1 |
+| Same proof with the vote signal changed from 1 to 0 | [`8867095e…`](https://stellar.expert/explorer/testnet/tx/8867095ed969581f3592cf28b61df3ffd47d34dc96fafe17b6ccb82f2e467bf1) | FAILED, `#15 InvalidProof` |
+| A proof made for election 8, sent as is | [`6e503105…`](https://stellar.expert/explorer/testnet/tx/6e5031055b865233c643da6a1e59d66c522c52d789e4258fc273b40c18d1c66b) | FAILED, `#9 ElectionIdMismatch` |
+| That proof relabeled to election 7 | [`97827ede…`](https://stellar.expert/explorer/testnet/tx/97827ede8c262ebbdcd64e9d071128bb5692af246ad57973ac6ded38b1f35520) | FAILED, `#15 InvalidProof` |
+| Valid proof with nullifier + r, the same value mod r ([Caatinga #339](https://github.com/Dione-b/caatinga/issues/339)) | [`88bcb912…`](https://stellar.expert/explorer/testnet/tx/88bcb9127d383e4e901f8f3224c1fcc1b44537dad4a2b6197a44dc8a8c5405b0) | FAILED, `#7 NonCanonicalSignal` |
+| The valid proof again, after it was counted | [`d5908597…`](https://stellar.expert/explorer/testnet/tx/d59085976033a207a196cc9b9970ebaa1f04cf50f512b2902d5330b7c07501c2) | FAILED, `#14 NullifierUsed`, tally unchanged |
+
 Two runs back these contracts, each with a transcript of every transaction hash and the exact error of every rejected
 call:
 
@@ -170,8 +184,8 @@ call:
   synthetic voters registers from commitments only, random eligible members vote from one-time accounts, a replay is
   refused with `NullifierUsed`, and every auditor check passes.
 - [`docs/testnet-transcript.md`](docs/testnet-transcript.md) (`bun run demo:testnet`): the negative cases one by one
-  (tampered signal, another election's proof, non-registrar `set_root`, `set_root` after opening, replay) and the cost
-  of each vote.
+  (tampered signal, another election's proof, a non-canonical alias, non-registrar `set_root`, `set_root` after opening,
+  replay), with every proof attack also sent to the ledger as a FAILED transaction, and the cost of each vote.
 
 Testnet resets wipe contract IDs; the transcripts stay valid as evidence, and both scripts redeploy from scratch.
 
